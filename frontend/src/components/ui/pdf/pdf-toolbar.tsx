@@ -11,6 +11,7 @@ interface PdfToolbarProps {
   expanded: boolean;
   onPrevious: () => void;
   onNext: () => void;
+  onGoToPage: (page: number) => void;
   onZoomOut: () => void;
   onZoomIn: () => void;
   onResetZoom: () => void;
@@ -24,11 +25,22 @@ export default function PdfToolbar({
   expanded,
   onPrevious,
   onNext,
+  onGoToPage,
   onZoomOut,
   onZoomIn,
   onResetZoom,
   onToggleFullscreen,
 }: PdfToolbarProps) {
+  const commit = (input: HTMLInputElement) => {
+    const parsed = Number.parseInt(input.value, 10);
+    const target = Number.isFinite(parsed)
+      ? Math.min(pageCount, Math.max(1, parsed))
+      : page;
+
+    input.value = String(target);
+    if (target !== page) onGoToPage(target);
+  };
+
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 border-b border-white/10 px-3 py-2 text-white">
       <Button
@@ -42,7 +54,27 @@ export default function PdfToolbar({
       >
         ‹
       </Button>
-      <span className="min-w-24 text-center font-mono text-xs">
+      <input
+        key={page}
+        type="number"
+        min={1}
+        max={pageCount || 1}
+        defaultValue={page}
+        disabled={pageCount === 0}
+        onBlur={(event) => commit(event.currentTarget)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            commit(event.currentTarget);
+          }
+        }}
+        aria-label={TEXT.media.pdfGoToPage}
+        className="w-14 rounded border border-white/20 bg-white/5 px-1 py-0.5 text-center font-mono text-xs text-white outline-none focus:border-white/50 disabled:opacity-50"
+      />
+      <span
+        aria-live="polite"
+        className="min-w-24 text-center font-mono text-xs"
+      >
         {TEXT.media.pdfPage} {page} {TEXT.media.pdfOf} {pageCount || "—"}
       </span>
       <Button

@@ -3,3 +3,7 @@ export const MAX_ZOOM = 2.5;
 export const MAX_PAGE_WIDTH = 1100;
 export const VIEWER_PADDING = 32;
 export const EXPANDED_PADDING = 16;
+export const MAX_CANVAS_PIXEL_RATIO = 2;
+export const MAX_CANVAS_SIDE = 4096;
+export const MAX_CANVAS_AREA = 16_000_000;
+export const FALLBACK_PAGE_RATIO = 1.4;

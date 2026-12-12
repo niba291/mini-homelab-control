@@ -1,15 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Document, Page } from "react-pdf";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
+import { Button } from "@/components/ui/buttons";
 import { useSwipeNavigation } from "@/hooks/use-swipe-navigation";
 import { useSettings } from "@/hooks/use-settings";
 import PdfThumbnailList from "@/components/ui/pdf/pdf-thumbnail";
 import PdfToolbar from "@/components/ui/pdf/pdf-toolbar";
 import {
   EXPANDED_PADDING,
+  FALLBACK_PAGE_RATIO,
+  MAX_CANVAS_AREA,
+  MAX_CANVAS_PIXEL_RATIO,
+  MAX_CANVAS_SIDE,
   MAX_PAGE_WIDTH,
   MAX_ZOOM,
   MIN_ZOOM,
@@ -20,6 +25,8 @@ import "@/utils/pdf";
 interface PdfViewerProps {
   fileUrl: string;
   fileName: string;
+  filePath: string;
+  version: string | null;
 }
 
 interface PdfState {
@@ -58,7 +65,27 @@ function resolvePage(
   };
 }
 
-export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
+function resolveCanvasPixelRatio(width: number, height: number) {
+  if (typeof window === "undefined" || width <= 0 || height <= 0) return 1;
+
+  return Math.max(
+    0.1,
+    Math.min(
+      window.devicePixelRatio || 1,
+      MAX_CANVAS_PIXEL_RATIO,
+      MAX_CANVAS_SIDE / width,
+      MAX_CANVAS_SIDE / height,
+      Math.sqrt(MAX_CANVAS_AREA / (width * height))
+    )
+  );
+}
+
+export default function PdfViewer({
+  fileUrl,
+  fileName,
+  filePath,
+  version,
+}: PdfViewerProps) {
   const { settings, shortcuts } = useSettings();
   const [pdfState, setPdfState] = useState<PdfState>({
     fileUrl,
@@ -76,6 +103,16 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
   const [renderedPage, setRenderedPage] = useState({ fileUrl: "", page: 0 });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [pageRetry, setPageRetry] = useState(0);
+  const [pageError, setPageError] = useState<{
+    fileUrl: string;
+    page: number;
+  } | null>(null);
+  const documentOptions = useMemo(
+    () => ({ disableAutoFetch: true, isEvalSupported: false }),
+    []
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const expandedRef = useRef(false);
@@ -109,6 +146,7 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
 
   const handleDocumentLoad = useCallback(
     (document: PdfDocument) => {
+      setPageError(null);
       pdfRef.current = { fileUrl, document };
       setPdfState((current) =>
         current.fileUrl === fileUrl
@@ -136,6 +174,8 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
 
   const changePage = useCallback(
     (delta: number) => {
+      setPageError(null);
+      setPageRetry(0);
       setPdfState((current) =>
         resolvePage(current, fileUrl, (page) => page + delta)
       );
@@ -145,6 +185,8 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
 
   const goToPage = useCallback(
     (page: number) => {
+      setPageError(null);
+      setPageRetry(0);
       setPdfState((current) => resolvePage(current, fileUrl, () => page));
     },
     [fileUrl]
@@ -231,6 +273,11 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
 
   const handlePageRender = useCallback(
     (page: { pageNumber: number }) => {
+      setPageError((current) =>
+        current?.fileUrl === fileUrl && current.page === page.pageNumber
+          ? null
+          : current
+      );
       setRenderedPage((current) =>
         current.fileUrl === fileUrl && current.page === page.pageNumber
           ? current
@@ -392,6 +439,14 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
   );
   const pageReady =
     renderedPage.fileUrl === fileUrl && renderedPage.page === state.page;
+  const pageFailed =
+    pageError?.fileUrl === fileUrl && pageError.page === state.page;
+  const canvasRatio = pageRatio > 0 ? pageRatio : FALLBACK_PAGE_RATIO;
+  const canvasWidth = pageWidth * state.zoom;
+  const devicePixelRatio = resolveCanvasPixelRatio(
+    canvasWidth,
+    canvasWidth * canvasRatio
+  );
 
   return (
     <div
@@ -410,6 +465,7 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
         expanded={expanded}
         onPrevious={() => changePage(-1)}
         onNext={() => changePage(1)}
+        onGoToPage={goToPage}
         onZoomOut={() => changeZoom(state.zoom - 0.25)}
         onZoomIn={() => changeZoom(state.zoom + 0.25)}
         onResetZoom={resetZoom}
@@ -417,8 +473,9 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
       />
 
       <Document
-        key={fileUrl}
+        key={`${fileUrl}:${reloadToken}`}
         file={fileUrl}
+        options={documentOptions}
         className="flex min-h-0 flex-1 flex-col md:flex-row justify-center"
         loading={
           <div className="flex h-full text-white">
@@ -429,12 +486,24 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
         }
         error={
           <div
-            className="flex flex-1 h-full items-center justify-center text-sm text-white/75"
+            className="flex flex-1 h-full flex-col items-center justify-center gap-2 text-sm text-white/75"
             role="alert"
           >
-            {TEXT.media.pdfLoadError}
+            <span>{TEXT.media.pdfLoadError}</span>
+            <Button
+              variant="link"
+              size="xs"
+              className="text-white hover:text-white/80"
+              onClick={() => setReloadToken((value) => value + 1)}
+            >
+              {TEXT.common.retry}
+            </Button>
           </div>
         }
+        onLoadError={() => {
+          setPageError(null);
+          setRenderedPage({ fileUrl: "", page: 0 });
+        }}
         onLoadSuccess={handleDocumentLoad}
         suspense={false}
       >
@@ -465,23 +534,46 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
                 }
               >
                 <Page
+                  key={`${state.page}:${pageRetry}`}
                   pageNumber={state.page}
                   width={pageWidth}
                   scale={state.zoom}
+                  devicePixelRatio={devicePixelRatio}
                   renderTextLayer={false}
                   renderAnnotationLayer={false}
                   onLoadSuccess={handlePageLoad}
                   onRenderSuccess={handlePageRender}
+                  onRenderError={() =>
+                    setPageError({ fileUrl, page: state.page })
+                  }
                   loading={null}
                   suspense={false}
                   canvasBackground="#ffffff"
                   aria-label={`${fileName}, ${TEXT.media.pdfPage} ${state.page}`}
                 />
-                {!pageReady && (
+                {pageFailed ? (
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-sm text-white/75"
+                    role="alert"
+                  >
+                    <span>{TEXT.media.pdfPageError}</span>
+                    <Button
+                      variant="link"
+                      size="xs"
+                      className="text-white hover:text-white/80"
+                      onClick={() => {
+                        setPageError(null);
+                        setPageRetry((value) => value + 1);
+                      }}
+                    >
+                      {TEXT.common.retry}
+                    </Button>
+                  </div>
+                ) : !pageReady ? (
                   <div className="absolute inset-0 flex items-center justify-center text-sm text-white/75">
                     {TEXT.media.pdfLoading}
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
           )}
@@ -490,6 +582,8 @@ export default function PdfViewer({ fileUrl, fileName }: PdfViewerProps) {
         <PdfThumbnailList
           pageCount={state.pageCount}
           currentPage={state.page}
+          filePath={filePath}
+          version={version}
           onSelect={goToPage}
         />
       </Document>

@@ -344,6 +344,8 @@ export const TEXT = {
     resetZoom: "Restablecer",
     pdfLoading: "Cargando PDF…",
     pdfLoadError: "No se pudo abrir este PDF",
+    pdfPageError: "No se pudo renderizar esta página",
+    pdfGoToPage: "Ir a página",
     pdfPage: "Página",
     pdfOf: "de",
     pdfThumbnails: "Miniaturas de páginas",

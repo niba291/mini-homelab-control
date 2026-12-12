@@ -95,6 +95,13 @@ export function getMediaType(filename: string): MediaType {
   return "none";
 }
 
+export function getMediaVersion(entry: {
+  modified: number | null;
+  size: number;
+}): string | null {
+  return entry.modified === null ? null : `${entry.modified}-${entry.size}`;
+}
+
 export function matchesTypeFilter(
   filename: string,
   isDir: boolean,

@@ -254,3 +254,14 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
+
+.pdf-thumbnail {
+  content-visibility: auto;
+  contain-intrinsic-size: 96px auto;
+}
+
+@media (min-width: 768px) {
+  .pdf-thumbnail {
+    contain-intrinsic-size: auto 120px;
+  }
+}

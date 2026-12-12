@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FileEntry } from "@/utils/api";
-import { getFileIcon } from "@/utils/media";
+import { getFileIcon, getMediaVersion } from "@/utils/media";
 
 interface MediaThumbnailProps {
   entry: FileEntry;
@@ -17,7 +17,7 @@ export default function MediaThumbnail({
 
   const type = entry.thumbnail_type;
   const isMedia = type === "image" || type === "video" || type === "pdf";
-  const version = entry.modified === null ? null : `${entry.modified}-${entry.size}`;
+  const version = getMediaVersion(entry);
   const cacheKey = version === null ? entry.path : `${entry.path}|${version}`;
   const failed = failedPath === cacheKey;
 

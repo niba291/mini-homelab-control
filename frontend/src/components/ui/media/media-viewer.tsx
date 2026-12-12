@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { downloadFile, FileEntry } from "@/utils/api";
-import { getFileIcon, getMediaType } from "@/utils/media";
+import { getFileIcon, getMediaType, getMediaVersion } from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { matchesShortcut } from "@/config/shortcuts";
 import { useFullscreen } from "@/hooks/use-fullscreen";
@@ -31,7 +31,12 @@ const PdfViewer = dynamic(() => import("@/components/ui/pdf/pdf-viewer"), {
 });
 
 interface MediaViewerProps {
-  entry: { name: string; path: string };
+  entry: {
+    name: string;
+    path: string;
+    modified: number | null;
+    size: number;
+  };
   entries: FileEntry[];
   onNavigate: (entry: FileEntry) => void;
   onClose: () => void;
@@ -79,9 +84,10 @@ export default function MediaViewer({
     : [];
   const canNavigate = type === "image" || isPlayable;
   const canFullscreen = canNavigate;
+  const version = getMediaVersion(entry);
   const contentUrl = `/api/files/content?path=${encodeURIComponent(
     entry.path
-  )}`;
+  )}${version === null ? "" : `&v=${encodeURIComponent(version)}`}`;
 
   const pickRandomEntry = () => {
     if (!shuffleCandidates.length) return null;
@@ -381,7 +387,12 @@ export default function MediaViewer({
             onEnded={handleMediaEnded}
           />
         ) : type === "pdf" ? (
-          <PdfViewer fileUrl={contentUrl} fileName={entry.name} />
+          <PdfViewer
+            fileUrl={contentUrl}
+            fileName={entry.name}
+            filePath={entry.path}
+            version={version}
+          />
         ) : (
           <MediaVideo
             src={contentUrl}

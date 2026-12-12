@@ -8,12 +8,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { Page } from "react-pdf";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
 
-const THUMBNAIL_WIDTH = 64;
 const VISIBILITY_MARGIN = "160px";
 
 type VisibilityCallback = (visible: boolean) => void;
@@ -61,6 +59,8 @@ function useSharedObserver() {
 interface PdfThumbnailProps {
   pageNumber: number;
   active: boolean;
+  filePath: string;
+  version: string | null;
   onSelect: (page: number) => void;
   register: ReturnType<typeof useSharedObserver>;
 }
@@ -68,11 +68,19 @@ interface PdfThumbnailProps {
 const PdfThumbnail = memo(function PdfThumbnail({
   pageNumber,
   active,
+  filePath,
+  version,
   onSelect,
   register,
 }: PdfThumbnailProps) {
   const [visible, setVisible] = useState(false);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
   const ref = useRef<HTMLButtonElement>(null);
+  const sourceKey = `${filePath}|${version ?? ""}`;
+  const failed = failedKey === sourceKey;
+  const src = `/api/files/thumbnail/pdf?path=${encodeURIComponent(filePath)}&page=${pageNumber}${
+    version === null ? "" : `&v=${version}`
+  }`;
 
   useEffect(() => {
     const node = ref.current;
@@ -93,21 +101,26 @@ const PdfThumbnail = memo(function PdfThumbnail({
       aria-label={`${TEXT.media.pdfPage} ${pageNumber}`}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex w-24 shrink-0 flex-col items-center gap-1 rounded border p-1 md:w-full",
+        "pdf-thumbnail flex w-24 shrink-0 flex-col items-center gap-1 rounded border p-1 md:w-full",
         active ? "border-white" : "border-white/10 hover:border-white/40"
       )}
     >
       <div className="flex h-24 w-full items-center justify-center overflow-hidden">
-        {visible ? (
-          <Page
-            pageNumber={pageNumber}
-            width={THUMBNAIL_WIDTH}
-            renderTextLayer={false}
-            renderAnnotationLayer={false}
-            loading={null}
-            suspense={false}
-            canvasBackground="#ffffff"
-          />
+        {visible && failed ? (
+          <span className="text-lg leading-none select-none">📕</span>
+        ) : visible ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={src}
+              loading="lazy"
+              decoding="async"
+              alt=""
+              draggable={false}
+              className="h-full w-full object-contain"
+              onError={() => setFailedKey(sourceKey)}
+            />
+          </>
         ) : null}
       </div>
       <span
@@ -125,12 +138,16 @@ const PdfThumbnail = memo(function PdfThumbnail({
 interface PdfThumbnailListProps {
   pageCount: number;
   currentPage: number;
+  filePath: string;
+  version: string | null;
   onSelect: (page: number) => void;
 }
 
 export default function PdfThumbnailList({
   pageCount,
   currentPage,
+  filePath,
+  version,
   onSelect,
 }: PdfThumbnailListProps) {
   const register = useSharedObserver();
@@ -179,6 +196,8 @@ export default function PdfThumbnailList({
           key={pageNumber}
           pageNumber={pageNumber}
           active={pageNumber === currentPage}
+          filePath={filePath}
+          version={version}
           onSelect={onSelect}
           register={register}
         />
