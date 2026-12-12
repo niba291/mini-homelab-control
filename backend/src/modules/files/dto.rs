@@ -8,6 +8,12 @@ pub(super) struct PathQuery {
 }
 
 #[derive(Deserialize)]
+pub(super) struct ThumbnailQuery {
+    pub(super) path: Option<String>,
+    pub(super) page: Option<u32>,
+}
+
+#[derive(Deserialize)]
 pub(super) struct ListQuery {
     pub(super) page: Option<usize>,
     pub(super) page_size: Option<usize>,

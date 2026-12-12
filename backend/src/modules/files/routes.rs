@@ -17,13 +17,15 @@ use super::{
     delete, download,
     dto::{
         DeleteQuery, DeleteResponse, FileEntry, ListQuery, ListResponse, MkdirResponse, PathQuery,
-        RenameQuery, RenameResponse, UploadQuery, UploadResponse,
+        RenameQuery, RenameResponse, ThumbnailQuery, UploadQuery, UploadResponse,
     },
     list::{self, Pagination, Sort},
     mkdir,
     range::{self, RangeSelection},
     rename, thumbnail, upload,
 };
+
+const DOWNLOAD_CACHE_CONTROL: &str = "private, max-age=86400";
 
 fn require_query<'a>(value: Option<&'a str>, name: &str) -> Result<&'a str, AppError> {
     value
@@ -95,16 +97,43 @@ async fn download_file(
     let path = visible_path(&state, path)?;
     let outcome = download::open(state.root(), &path).await?;
 
-    let range_header = headers
-        .get(header::RANGE)
-        .and_then(|value| value.to_str().ok());
-
     let download::DownloadOutcome {
         size,
         content_type,
         content_disposition,
+        etag,
         file,
     } = outcome;
+
+    let if_none_match = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok());
+
+    if if_none_match.is_some_and(|value| thumbnail::if_none_match_matches(value, &etag)) {
+        let mut response = Response::new(Body::empty());
+        *response.status_mut() = StatusCode::NOT_MODIFIED;
+        let response_headers = response.headers_mut();
+        response_headers.insert(
+            header::ETAG,
+            HeaderValue::from_str(&etag)
+                .map_err(|_| AppError::Internal("invalid etag header".to_string()))?,
+        );
+        response_headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static(DOWNLOAD_CACHE_CONTROL),
+        );
+        return Ok(response);
+    }
+
+    let range_header = headers
+        .get(header::RANGE)
+        .and_then(|value| value.to_str().ok())
+        .filter(|_| {
+            headers
+                .get(header::IF_RANGE)
+                .and_then(|value| value.to_str().ok())
+                .is_none_or(|if_range| thumbnail::if_none_match_matches(if_range, &etag))
+        });
 
     let (mut response, length) = match range::parse(range_header, size) {
         RangeSelection::Full => (
@@ -147,6 +176,15 @@ async fn download_file(
         HeaderValue::from_static(content_type),
     );
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+    headers.insert(
+        header::ETAG,
+        HeaderValue::from_str(&etag)
+            .map_err(|_| AppError::Internal("invalid etag header".to_string()))?,
+    );
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static(DOWNLOAD_CACHE_CONTROL),
+    );
     if let Some(length) = length
         && let Ok(value) = HeaderValue::from_str(&length.to_string())
     {
@@ -258,12 +296,12 @@ async fn delete_entry(
 async fn serve_thumbnail(
     state: &AppState,
     kind: thumbnail::ThumbnailKind,
-    query: &PathQuery,
+    query: &ThumbnailQuery,
     headers: &HeaderMap,
 ) -> Result<Response, AppError> {
     let path = require_query(query.path.as_deref(), "path")?;
     let real = state.resolve_visible_path(path)?;
-    let item = thumbnail::generate(state, kind, &real).await?;
+    let item = thumbnail::generate(state, kind, &real, query.page).await?;
     let if_none_match = headers
         .get(header::IF_NONE_MATCH)
         .and_then(|value| value.to_str().ok());
@@ -272,7 +310,7 @@ async fn serve_thumbnail(
 
 async fn thumbnail_video(
     State(state): State<AppState>,
-    Query(query): Query<PathQuery>,
+    Query(query): Query<ThumbnailQuery>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     serve_thumbnail(&state, thumbnail::ThumbnailKind::Video, &query, &headers).await
@@ -280,7 +318,7 @@ async fn thumbnail_video(
 
 async fn thumbnail_image(
     State(state): State<AppState>,
-    Query(query): Query<PathQuery>,
+    Query(query): Query<ThumbnailQuery>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     serve_thumbnail(&state, thumbnail::ThumbnailKind::Image, &query, &headers).await
@@ -288,7 +326,7 @@ async fn thumbnail_image(
 
 async fn thumbnail_pdf(
     State(state): State<AppState>,
-    Query(query): Query<PathQuery>,
+    Query(query): Query<ThumbnailQuery>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     serve_thumbnail(&state, thumbnail::ThumbnailKind::Pdf, &query, &headers).await

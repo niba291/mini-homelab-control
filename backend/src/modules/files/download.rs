@@ -1,5 +1,11 @@
-use std::{io::SeekFrom, path::Path};
+use std::{
+    fmt::Write as _,
+    io::SeekFrom,
+    path::Path,
+    time::UNIX_EPOCH,
+};
 
+use sha2::{Digest, Sha256};
 use tokio::{
     fs::{self, File},
     io::{AsyncReadExt, AsyncSeekExt, Take},
@@ -17,6 +23,7 @@ pub struct DownloadOutcome {
     pub size: u64,
     pub content_type: &'static str,
     pub content_disposition: String,
+    pub etag: String,
     pub file: File,
 }
 
@@ -53,6 +60,13 @@ pub async fn open(root: &Path, path: &str) -> Result<DownloadOutcome, AppError> 
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| "download".to_string());
+    let modified_nanos = metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    let etag = content_etag(&file_path, modified_nanos, metadata.len());
 
     Ok(DownloadOutcome {
         size: metadata.len(),
@@ -61,8 +75,23 @@ pub async fn open(root: &Path, path: &str) -> Result<DownloadOutcome, AppError> 
             &name,
             content_type != "application/octet-stream",
         ),
+        etag,
         file,
     })
+}
+
+fn content_etag(path: &Path, modified_nanos: u128, size: u64) -> String {
+    let digest = Sha256::digest(
+        format!("{}|{modified_nanos}|{size}", path.to_string_lossy()).as_bytes(),
+    );
+    let bytes: &[u8] = digest.as_ref();
+    let mut etag = String::with_capacity(bytes.len() * 2 + 2);
+    etag.push('"');
+    for byte in bytes {
+        let _ = write!(etag, "{byte:02x}");
+    }
+    etag.push('"');
+    etag
 }
 
 pub(super) async fn seek_and_take(
@@ -127,4 +156,33 @@ fn content_disposition(name: &str, inline: bool) -> String {
     }
 
     format!("{disposition}; filename*=UTF-8''{encoded}")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::content_etag;
+
+    #[test]
+    fn etag_is_quoted_and_stable() {
+        let path = Path::new("/tmp/file.txt");
+        let first = content_etag(path, 1_000, 42);
+        let second = content_etag(path, 1_000, 42);
+
+        assert_eq!(first, second);
+        assert!(first.starts_with('"'));
+        assert!(first.ends_with('"'));
+        assert_eq!(first.len(), 66);
+    }
+
+    #[test]
+    fn etag_changes_with_path_time_or_size() {
+        let path = Path::new("/tmp/file.txt");
+        let base = content_etag(path, 1_000, 42);
+
+        assert_ne!(base, content_etag(Path::new("/tmp/other.txt"), 1_000, 42));
+        assert_ne!(base, content_etag(path, 2_000, 42));
+        assert_ne!(base, content_etag(path, 1_000, 43));
+    }
 }

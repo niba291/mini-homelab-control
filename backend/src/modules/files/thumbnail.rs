@@ -26,6 +26,7 @@ use super::path::io_error;
 const THUMBNAIL_CACHE_DIR: &str = "thumbnails";
 const THUMBNAIL_CACHE_CONTROL: &str = "public, max-age=86400";
 const THUMBNAIL_CLEANUP_MIN_AGE: Duration = Duration::from_secs(60);
+const MAX_PDF_PAGE: u32 = 100_000;
 
 const VIDEO_EXTENSIONS: &[&str] = &["mp4", "webm", "mkv", "mov", "avi", "m4v", "ogv"];
 const IMAGE_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "gif", "bmp", "tiff"];
@@ -105,14 +106,14 @@ fn hash_key(input: &str) -> String {
     hex
 }
 
-fn cache_key(real: &Path, metadata: &std::fs::Metadata, width: u32) -> String {
+fn cache_key(real: &Path, metadata: &std::fs::Metadata, width: u32, page: Option<u32>) -> String {
     let modified = metadata
         .modified()
         .ok()
         .and_then(|time| time.duration_since(std::time::SystemTime::UNIX_EPOCH).ok());
     let mtime_secs = modified.as_ref().map(|value| value.as_secs()).unwrap_or(0);
     let mtime_nanos = modified.as_ref().map(|value| value.subsec_nanos()).unwrap_or(0);
-    let key_input = format!(
+    let mut key_input = format!(
         "{}|{}|{}|{}|{}",
         real.to_string_lossy(),
         mtime_secs,
@@ -120,7 +121,29 @@ fn cache_key(real: &Path, metadata: &std::fs::Metadata, width: u32) -> String {
         metadata.len(),
         width
     );
+    if let Some(page) = page {
+        let _ = write!(key_input, "|{page}");
+    }
     hash_key(&key_input)
+}
+
+fn cache_page(kind: ThumbnailKind, page: u32) -> Option<u32> {
+    if kind == ThumbnailKind::Pdf && page > 1 {
+        Some(page)
+    } else {
+        None
+    }
+}
+
+fn normalize_page(page: Option<u32>) -> Result<u32, AppError> {
+    let page = page.unwrap_or(1);
+    if !(1..=MAX_PDF_PAGE).contains(&page) {
+        return Err(AppError::BadRequest(format!(
+            "invalid `page` query parameter: {page} (expected an integer between 1 and {MAX_PDF_PAGE})"
+        )));
+    }
+
+    Ok(page)
 }
 
 fn accepts(kind: ThumbnailKind, extension: Option<&str>) -> bool {
@@ -160,6 +183,7 @@ async fn run(
     real: &Path,
     output: &Path,
     seek: Option<&str>,
+    page: u32,
     width: u32,
     timeout: Duration,
 ) -> Result<(), GenerationError> {
@@ -168,8 +192,13 @@ async fn run(
             tokio::time::timeout(
                 timeout,
                 Command::new("pdftoppm")
-                    .args(["-jpeg", "-singlefile", "-f", "1", "-l", "1", "-scale-to"])
+                    .args(["-jpeg", "-singlefile", "-f"])
+                    .arg(page.to_string())
+                    .args(["-l"])
+                    .arg(page.to_string())
+                    .args(["-scale-to-x"])
                     .arg(width.to_string())
+                    .args(["-scale-to-y", "-1"])
                     .arg(real)
                     .arg(output)
                     .kill_on_drop(true)
@@ -233,10 +262,11 @@ async fn render(
     real: &Path,
     output: &Path,
     seek: Option<&str>,
+    page: u32,
     width: u32,
     timeout: Duration,
 ) -> Result<(), GenerationError> {
-    run(kind, real, output, seek, width, timeout).await?;
+    run(kind, real, output, seek, page, width, timeout).await?;
     verify(output).await
 }
 
@@ -244,7 +274,9 @@ pub(super) async fn generate(
     state: &AppState,
     kind: ThumbnailKind,
     real: &Path,
+    page: Option<u32>,
 ) -> Result<Thumbnail, AppError> {
+    let page = normalize_page(page)?;
     let requested = real;
     let real = tokio::fs::canonicalize(requested)
         .await
@@ -272,7 +304,12 @@ pub(super) async fn generate(
         )));
     }
 
-    let key = cache_key(&real, &metadata, state.config().thumb_width);
+    let key = cache_key(
+        &real,
+        &metadata,
+        state.config().thumb_width,
+        cache_page(kind, page),
+    );
     let dir = cache_dir(state.config());
 
     let lock = {
@@ -293,7 +330,7 @@ pub(super) async fn generate(
     };
     in_flight.guard = Some(lock.lock_owned().await);
 
-    render_cached(state, kind, &real, &key, &dir).await
+    render_cached(state, kind, &real, &key, &dir, page).await
 }
 
 struct InFlight {
@@ -330,6 +367,7 @@ async fn render_cached(
     real: &Path,
     key: &str,
     dir: &Path,
+    page: u32,
 ) -> Result<Thumbnail, AppError> {
     let cache_file = dir.join(format!("{key}.jpg"));
     let fail_file = dir.join(format!("{key}.fail"));
@@ -358,7 +396,7 @@ async fn render_cached(
         fail: &fail_file,
         retry: &retry_file,
     };
-    let result = render_miss(state, kind, real, key, dir, paths).await;
+    let result = render_miss(state, kind, real, key, dir, page, paths).await;
     let outcome = if result.is_ok() { "ok" } else { "error" };
     info!(
         kind = kind.as_str(),
@@ -375,6 +413,7 @@ async fn render_miss(
     real: &Path,
     key: &str,
     dir: &Path,
+    page: u32,
     paths: CachePaths<'_>,
 ) -> Result<Thumbnail, AppError> {
     let width = state.config().thumb_width;
@@ -394,22 +433,22 @@ async fn render_miss(
 
     let result = match kind {
         ThumbnailKind::Pdf => {
-            match run(kind, real, &pdf_prefix, None, width, timeout).await {
+            match run(kind, real, &pdf_prefix, None, page, width, timeout).await {
                 Ok(()) => verify(&tmp_file).await,
                 Err(err) => Err(err),
             }
         }
         ThumbnailKind::Video => {
-            match render(kind, real, &tmp_file, Some("0.1"), width, timeout).await {
+            match render(kind, real, &tmp_file, Some("0.1"), page, width, timeout).await {
                 Ok(()) => Ok(()),
                 Err(GenerationError::NoOutput) => {
                     let _ = tokio::fs::remove_file(&tmp_file).await;
-                    render(kind, real, &tmp_file, Some("0"), width, timeout).await
+                    render(kind, real, &tmp_file, Some("0"), page, width, timeout).await
                 }
                 Err(err) => Err(err),
             }
         }
-        ThumbnailKind::Image => render(kind, real, &tmp_file, None, width, timeout).await,
+        ThumbnailKind::Image => render(kind, real, &tmp_file, None, page, width, timeout).await,
     };
 
     if let Err(err) = result {
@@ -531,7 +570,7 @@ pub(super) fn spawn_pruner(state: AppState) {
     }));
 }
 
-fn if_none_match_matches(value: &str, etag: &str) -> bool {
+pub(super) fn if_none_match_matches(value: &str, etag: &str) -> bool {
     let etag = etag.strip_prefix("W/").unwrap_or(etag);
     value.split(',').map(str::trim).any(|candidate| {
         if candidate == "*" {
@@ -608,7 +647,7 @@ mod tests {
 
     use crate::{config::Config, state::AppState};
 
-    use super::{ThumbnailKind, cache_dir, cache_key, if_none_match_matches};
+    use super::{ThumbnailKind, cache_dir, cache_key, cache_page, if_none_match_matches, normalize_page};
 
     static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -654,7 +693,7 @@ mod tests {
 
         fn key(&self, path: &Path) -> String {
             let metadata = std::fs::metadata(path).unwrap();
-            cache_key(path, &metadata, self.state.config().thumb_width)
+            cache_key(path, &metadata, self.state.config().thumb_width, None)
         }
 
         fn cache_file(&self, key: &str, extension: &str) -> PathBuf {
@@ -683,6 +722,16 @@ mod tests {
         builder.body(Body::empty()).unwrap()
     }
 
+    fn request_page(kind: &str, path: &Path, page: &str) -> Request<Body> {
+        Request::builder()
+            .uri(format!(
+                "/thumbnail/{kind}?path={}&page={page}",
+                path.to_string_lossy()
+            ))
+            .body(Body::empty())
+            .unwrap()
+    }
+
     #[test]
     fn from_extension_is_case_insensitive() {
         assert!(matches!(
@@ -699,6 +748,52 @@ mod tests {
         ));
         assert!(ThumbnailKind::from_extension(Some("txt")).is_none());
         assert!(ThumbnailKind::from_extension(None).is_none());
+    }
+
+    #[test]
+    fn normalize_page_validates_range() {
+        assert_eq!(normalize_page(None).unwrap(), 1);
+        assert_eq!(normalize_page(Some(1)).unwrap(), 1);
+        assert_eq!(normalize_page(Some(100_000)).unwrap(), 100_000);
+        assert!(normalize_page(Some(0)).is_err());
+        assert!(normalize_page(Some(100_001)).is_err());
+    }
+
+    #[test]
+    fn cache_page_only_applies_to_pdf_after_first_page() {
+        assert_eq!(cache_page(ThumbnailKind::Pdf, 1), None);
+        assert_eq!(cache_page(ThumbnailKind::Pdf, 2), Some(2));
+        assert_eq!(cache_page(ThumbnailKind::Image, 2), None);
+        assert_eq!(cache_page(ThumbnailKind::Video, 2), None);
+    }
+
+    #[test]
+    fn cache_key_separates_pdf_pages_but_keeps_page_one() {
+        let env = TestEnv::new(320);
+        let source = env.file("doc.pdf", b"%PDF-1.4");
+        let metadata = std::fs::metadata(&source).unwrap();
+
+        let first = cache_key(
+            &source,
+            &metadata,
+            env.state.config().thumb_width,
+            cache_page(ThumbnailKind::Pdf, 1),
+        );
+        let second = cache_key(
+            &source,
+            &metadata,
+            env.state.config().thumb_width,
+            cache_page(ThumbnailKind::Pdf, 2),
+        );
+        let plain = cache_key(
+            &source,
+            &metadata,
+            env.state.config().thumb_width,
+            None,
+        );
+
+        assert_eq!(first, plain);
+        assert_ne!(first, second);
     }
 
     #[test]
@@ -791,6 +886,18 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn http_returns_400_for_invalid_page() {
+        let env = TestEnv::new(320);
+        let source = env.file("doc.pdf", b"%PDF-1.4");
+
+        let response = app(&env.state)
+            .oneshot(request_page("pdf", &source, "0"))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
     async fn http_returns_404_for_unsupported_extension() {
         let env = TestEnv::new(320);
         let source = env.file("note.txt", b"hello");
@@ -870,13 +977,13 @@ mod tests {
         let env = TestEnv::new(320);
 
         let tiny = env.file("tiny.bmp", &bmp(16, 16));
-        let thumbnail = super::generate(&env.state, ThumbnailKind::Image, &tiny)
+        let thumbnail = super::generate(&env.state, ThumbnailKind::Image, &tiny, None)
             .await
             .unwrap();
         assert_eq!(image_size(&thumbnail.path), (16, 16));
 
         let big = env.file("big.bmp", &bmp(800, 600));
-        let thumbnail = super::generate(&env.state, ThumbnailKind::Image, &big)
+        let thumbnail = super::generate(&env.state, ThumbnailKind::Image, &big, None)
             .await
             .unwrap();
         assert_eq!(image_size(&thumbnail.path), (320, 240));
