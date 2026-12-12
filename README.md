@@ -53,6 +53,8 @@ Thumbnail and download endpoints canonicalize the requested path and refuse file
 
 ## Development
 
+The PDF viewer loads CMaps and standard fonts locally from `frontend/public/pdfjs/`. Those assets come from `pdfjs-dist` and are copied by the `postinstall` script (`npm run pdfjs:assets` also runs it on demand). They add about 2.5 MB and keep the viewer offline-friendly on Termux, without requests to external CDNs.
+
 Run backend checks and tests plus the frontend typecheck and lint with:
 
 ```bash

@@ -50,3 +50,4 @@ target/
 
 .next/
 node_modules/
+/frontend/public/pdfjs/

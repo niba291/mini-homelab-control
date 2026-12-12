@@ -7,3 +7,4 @@ export const MAX_CANVAS_PIXEL_RATIO = 2;
 export const MAX_CANVAS_SIDE = 4096;
 export const MAX_CANVAS_AREA = 16_000_000;
 export const FALLBACK_PAGE_RATIO = 1.4;
+export const MAX_RATIO_CACHE_ENTRIES = 50;

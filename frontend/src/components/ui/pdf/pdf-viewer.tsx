@@ -16,11 +16,13 @@ import {
   MAX_CANVAS_PIXEL_RATIO,
   MAX_CANVAS_SIDE,
   MAX_PAGE_WIDTH,
+  MAX_RATIO_CACHE_ENTRIES,
   MAX_ZOOM,
   MIN_ZOOM,
   VIEWER_PADDING,
 } from "@/components/ui/pdf/pdf-constants";
 import "@/utils/pdf";
+import "react-pdf/dist/Page/TextLayer.css";
 
 interface PdfViewerProps {
   fileUrl: string;
@@ -38,7 +40,6 @@ interface PdfState {
 
 interface PdfDocument {
   numPages: number;
-  getPage: (pageNumber: number) => Promise<unknown>;
 }
 
 function resolvePage(
@@ -110,7 +111,13 @@ export default function PdfViewer({
     page: number;
   } | null>(null);
   const documentOptions = useMemo(
-    () => ({ disableAutoFetch: true, isEvalSupported: false }),
+    () => ({
+      disableAutoFetch: true,
+      isEvalSupported: false,
+      cMapUrl: "/pdfjs/cmaps/",
+      cMapPacked: true,
+      standardFontDataUrl: "/pdfjs/standard_fonts/",
+    }),
     []
   );
   const rootRef = useRef<HTMLDivElement>(null);
@@ -119,9 +126,6 @@ export default function PdfViewer({
   const autoFitRef = useRef(true);
   const isFullscreenRef = useRef(false);
   const pageRatioRef = useRef(0);
-  const pdfRef = useRef<{ fileUrl: string; document: PdfDocument } | null>(
-    null
-  );
   const state = pdfState.fileUrl === fileUrl
     ? pdfState
     : { fileUrl, page: 1, pageCount: 0, zoom: 1 };
@@ -147,7 +151,6 @@ export default function PdfViewer({
   const handleDocumentLoad = useCallback(
     (document: PdfDocument) => {
       setPageError(null);
-      pdfRef.current = { fileUrl, document };
       setPdfState((current) =>
         current.fileUrl === fileUrl
           ? { ...current, pageCount: document.numPages }
@@ -161,16 +164,6 @@ export default function PdfViewer({
     },
     [fileUrl]
   );
-
-  useEffect(() => {
-    const cached = pdfRef.current;
-    if (!cached || cached.fileUrl !== fileUrl || state.pageCount < 1) return;
-
-    for (const page of [state.page - 1, state.page + 1]) {
-      if (page < 1 || page > state.pageCount) continue;
-      void cached.document.getPage(page).catch(() => {});
-    }
-  }, [fileUrl, state.page, state.pageCount]);
 
   const changePage = useCallback(
     (delta: number) => {
@@ -251,11 +244,19 @@ export default function PdfViewer({
 
       const ratio = page.originalHeight / page.originalWidth;
       const ratioKey = `${fileUrl}:${page.pageNumber}`;
-      setRatioCache((current) =>
-        current[ratioKey] === ratio
-          ? current
-          : { ...current, [ratioKey]: ratio }
-      );
+      setRatioCache((current) => {
+        if (current[ratioKey] === ratio) return current;
+
+        const next = { ...current, [ratioKey]: ratio };
+        const keys = Object.keys(next);
+        if (keys.length <= MAX_RATIO_CACHE_ENTRIES) return next;
+
+        return Object.fromEntries(
+          keys
+            .slice(keys.length - MAX_RATIO_CACHE_ENTRIES)
+            .map((key) => [key, next[key]])
+        );
+      });
       pageRatioRef.current = ratio;
       setRatioState((current) =>
         current.fileUrl === fileUrl &&
@@ -509,6 +510,7 @@ export default function PdfViewer({
       >
         <div
           ref={containerRef}
+          aria-busy={!pageReady}
           className={cn(
             "order-1 flex min-h-0 flex-1 overflow-auto overscroll-x-contain md:order-2",
             expanded ? "p-2" : "p-4"
@@ -539,7 +541,7 @@ export default function PdfViewer({
                   width={pageWidth}
                   scale={state.zoom}
                   devicePixelRatio={devicePixelRatio}
-                  renderTextLayer={false}
+                  renderTextLayer
                   renderAnnotationLayer={false}
                   onLoadSuccess={handlePageLoad}
                   onRenderSuccess={handlePageRender}
