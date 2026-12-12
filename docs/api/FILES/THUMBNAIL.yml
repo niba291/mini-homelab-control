@@ -24,11 +24,12 @@ docs: |
 
   - `GET /api/files/thumbnail/video?path=...`
   - `GET /api/files/thumbnail/image?path=...`
-  - `GET /api/files/thumbnail/pdf?path=...`
+  - `GET /api/files/thumbnail/pdf?path=...&page=<n>`
 
   ## Query
 
   - `path`: ruta visible del archivo original.
+  - `page`: opcional, solo para PDF. Página a renderizar, entero entre 1 y 100000. Default 1. La página 1 comparte la caché con el thumbnail del listado.
 
   ## Respuestas
 
@@ -36,5 +37,5 @@ docs: |
   - `304`: sin cambios cuando `If-None-Match` incluye el `ETag` (comparación débil, listas separadas por coma y `*`).
   - `404`: extensión no soportada para el tipo solicitado.
   - `403`: el path canónico queda fuera de `POCKET_ROOT` (por ejemplo un symlink externo).
-  - `400`: path inválido.
+  - `400`: path inválido o `page` fuera de rango.
   - `503`: fallo de generación del thumbnail.

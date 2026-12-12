@@ -47,7 +47,7 @@ Thumbnail cache pruning is FIFO by file creation time (the `.jpg` mtime): when t
 
 Generation failures are cached by type: deterministic failures (for example a corrupt file) for `POCKET_THUMB_FAILURE_TTL_SECS` seconds, and transient failures (timeout or a command that cannot start) for `POCKET_THUMB_RETRY_TTL_SECS` seconds. Orphaned temporary files are removed after `POCKET_THUMB_TMP_TTL_SECS` seconds.
 
-Thumbnails are never upscaled: when the source is narrower than `POCKET_THUMB_WIDTH`, the original width is kept. Conditional requests accept strong and weak validators, comma-separated lists, and `*` in `If-None-Match`.
+Images and videos are never upscaled: when the source is narrower than `POCKET_THUMB_WIDTH`, the original width is kept. PDF pages are rendered to exactly `POCKET_THUMB_WIDTH` pixels wide, so small pages are upscaled. Conditional requests accept strong and weak validators, comma-separated lists, and `*` in `If-None-Match`.
 
 Thumbnail and download endpoints canonicalize the requested path and refuse files outside `POCKET_ROOT`, including symlinks that point outside it. The web client appends `v=<modified>-<size>` to thumbnail URLs so an edited file bypasses the browser cache immediately.
 

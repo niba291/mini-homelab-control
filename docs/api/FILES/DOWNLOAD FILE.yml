@@ -18,3 +18,24 @@ settings:
   followRedirects: true
   maxRedirects: 5
   forwardAuthorizationHeader: true
+
+docs: |
+  ## Query
+
+  - `path`: ruta visible del archivo original.
+  - `v`: opcional, versión del archivo (`<modified>-<size>`). No participa de la validación en el backend; fuerza una URL nueva en el frontend.
+
+  ## Respuestas
+
+  - `200`: cuerpo completo con `Content-Type`, `Content-Length`, `Accept-Ranges: bytes`, `ETag` y `Cache-Control: private, max-age=86400`.
+  - `206`: cuando llega `Range`. Incluye `Content-Range`.
+  - `304`: sin cuerpo cuando `If-None-Match` incluye el `ETag` (comparación débil, listas separadas por coma y `*`). Incluye `ETag` y `Cache-Control`.
+  - `416`: rango insatisfacible, con `Content-Range: bytes */<size>`.
+  - `403`: el path canónico queda fuera de `POCKET_ROOT`.
+  - `404`: no existe o no es un archivo.
+
+  ## Revalidación y rangos
+
+  - `If-None-Match` se evalúa antes que `Range`.
+  - Si llega `Range` con un `If-Range` que no coincide con el `ETag`, se responde `200` con el archivo completo.
+  - El `ETag` se calcula con SHA-256 del path canónico, el mtime en nanosegundos y el tamaño. Editar el archivo cambia el `ETag`.
