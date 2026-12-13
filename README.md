@@ -64,7 +64,7 @@ By default the browser uses `ws://<current-host>:8080/api/terminal/ws` (or `wss:
 NEXT_PUBLIC_TERMINAL_WS_URL=ws://192.168.1.71:8080 npm run build
 ```
 
-The backend must be reachable on the WebSocket port. The endpoint validates `cwd` inside `POCKET_ROOT`, limits concurrent sessions with `POCKET_TERMINAL_SESSIONS`, and only accepts browser origins that match the request host, `localhost`, or `POCKET_TERMINAL_ORIGINS`. A full protocol description is in `docs/api/TERMINAL/WEBSOCKET.yml`.
+The backend must be reachable on the WebSocket port. The endpoint validates `cwd` inside `POCKET_ROOT`, limits concurrent sessions with `POCKET_TERMINAL_SESSIONS`, and only accepts browser origins that match the request host, `localhost`, private LAN/Tailscale addresses, or `POCKET_TERMINAL_ORIGINS`. A full protocol description is in `docs/api/TERMINAL/WEBSOCKET.yml`.
 
 Like the rest of the API, the terminal has no authentication. Keep it on a trusted LAN or Tailscale network, or put it behind an authenticating reverse proxy.
 

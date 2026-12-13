@@ -57,10 +57,10 @@ docs: |
   - Al cerrar la conexión se mata el proceso y su grupo de procesos.
   - Límite de sesiones concurrentes con `POCKET_TERMINAL_SESSIONS` (1-16,
     default 4). Si está lleno responde `503`.
-  - El `Origin` debe coincidir con el host de la petición, ser `localhost` o
-    estar listado en `POCKET_TERMINAL_ORIGINS` (lista separada por comas). Si no,
-    responde `403` para evitar que un sitio externo abra un shell desde el
-    navegador.
+  - El `Origin` debe coincidir con el host de la petición, ser `localhost`,
+    una dirección de red privada/Tailscale, o estar listado en
+    `POCKET_TERMINAL_ORIGINS` (lista separada por comas). Si no, responde `403`
+    para evitar que un sitio externo abra un shell desde el navegador.
 
   ## Frontend
 
