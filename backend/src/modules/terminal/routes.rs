@@ -1,4 +1,7 @@
-use std::path::PathBuf;
+use std::{
+    net::{Ipv4Addr, Ipv6Addr},
+    path::PathBuf,
+};
 
 use axum::{
     extract::{
@@ -47,6 +50,31 @@ fn origin_host(origin: &str) -> Option<&str> {
     Some(host_without_port(authority))
 }
 
+fn is_private_network_host(host: &str) -> bool {
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+
+    if let Ok(address) = host.parse::<Ipv4Addr>() {
+        let octets = address.octets();
+
+        return address.is_private()
+            || address.is_loopback()
+            || address.is_link_local()
+            || (octets[0] == 100 && (64..=127).contains(&octets[1]));
+    }
+
+    if let Ok(address) = host.parse::<Ipv6Addr>() {
+        return address.is_loopback()
+            || address.is_unique_local()
+            || address.is_unicast_link_local();
+    }
+
+    false
+}
+
+fn is_private_network_name(host: &str) -> bool {
+    host == "localhost" || host.ends_with(".local") || host.ends_with(".ts.net")
+}
+
 fn origin_allowed(headers: &HeaderMap, origin: &str) -> bool {
     let Some(origin_host) = origin_host(origin) else {
         return false;
@@ -57,7 +85,11 @@ fn origin_allowed(headers: &HeaderMap, origin: &str) -> bool {
         .and_then(|value| value.to_str().ok())
         .map(host_without_port);
 
-    if matches!(origin_host, "localhost" | "127.0.0.1" | "[::1]") {
+    if is_private_network_name(origin_host) {
+        return true;
+    }
+
+    if is_private_network_host(origin_host) {
         return true;
     }
 
@@ -169,7 +201,7 @@ pub fn router() -> Router<AppState> {
 
 #[cfg(test)]
 mod tests {
-    use super::{host_without_port, origin_host};
+    use super::{host_without_port, is_private_network_host, is_private_network_name, origin_host};
 
     #[test]
     fn host_without_port_keeps_ipv6_literal() {
@@ -189,5 +221,26 @@ mod tests {
         assert_eq!(origin_host("http://[::1]:3000"), Some("[::1]"));
         assert_eq!(origin_host("http://user@host:3000"), Some("host"));
         assert_eq!(origin_host("null"), None);
+    }
+
+    #[test]
+    fn private_networks_are_allowed_by_default() {
+        assert!(is_private_network_host("192.168.1.20"));
+        assert!(is_private_network_host("10.0.0.5"));
+        assert!(is_private_network_host("172.16.5.4"));
+        assert!(is_private_network_host("127.0.0.1"));
+        assert!(is_private_network_host("100.101.102.103"));
+        assert!(is_private_network_host("[::1]"));
+        assert!(is_private_network_host("fd7a:115c:a1e0::1"));
+        assert!(!is_private_network_host("8.8.8.8"));
+        assert!(!is_private_network_host("evil.example"));
+    }
+
+    #[test]
+    fn local_and_tailscale_names_are_allowed_by_default() {
+        assert!(is_private_network_name("localhost"));
+        assert!(is_private_network_name("pocket.local"));
+        assert!(is_private_network_name("phone.tailnet.ts.net"));
+        assert!(!is_private_network_name("evil.example.com"));
     }
 }
