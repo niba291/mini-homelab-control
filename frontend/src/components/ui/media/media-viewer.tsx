@@ -12,6 +12,7 @@ import { useSwipeNavigation } from "@/hooks/use-swipe-navigation";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
+import { ICON_COLORS } from "@/config/icons";
 import { ViewerPanel } from "@/components/ui/overlays";
 import MediaAudio from "@/components/ui/media/media-audio";
 import MediaImage from "@/components/ui/media/media-image";
@@ -85,6 +86,7 @@ export default function MediaViewer({
     : [];
   const canNavigate = type === "image" || isPlayable;
   const canFullscreen = canNavigate;
+  const fileIcon = getFileIcon(entry.name, false);
   const version = getMediaVersion(entry);
   const contentUrl = `/api/files/content?path=${encodeURIComponent(
     entry.path
@@ -225,7 +227,7 @@ export default function MediaViewer({
     <ViewerPanel
       title={entry.name}
       path={entry.path}
-      icon={<Icon name={getFileIcon(entry.name, false)} />}
+      icon={<Icon name={fileIcon} className={ICON_COLORS[fileIcon]} />}
       className="border-0 rounded-none bg-transparent shadow-none"
       headerClassName="bg-transparent"
       footerClassName="bg-transparent flex-wrap gap-y-1"

@@ -6,7 +6,7 @@ import { ListItem } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
 import MenuPanel from "@/components/ui/overlays/menu-panel";
 import { useSettings } from "@/hooks/use-settings";
-import type { IconName } from "@/config/icons";
+import { ICON_COLORS, type IconName } from "@/config/icons";
 
 export interface MenuItem {
   label: string;
@@ -82,7 +82,7 @@ export default function ContextMenu({ x, y, items, onClose }: ContextMenuProps) 
           leading={
             item.icon ? (
               <span className="text-base leading-none">
-                <Icon name={item.icon} />
+                <Icon name={item.icon} className={ICON_COLORS[item.icon]} />
               </span>
             ) : undefined
           }

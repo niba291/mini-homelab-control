@@ -6,6 +6,7 @@ import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button, ListItem } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
+import { ICON_COLORS } from "@/config/icons";
 import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
 import { MenuPanel } from "@/components/ui/overlays";
@@ -73,7 +74,7 @@ export function ViewOptionsContent({
               active={selected}
               leading={
                 <span className="text-base leading-none">
-                  <Icon name={filter.icon} />
+                  <Icon name={filter.icon} className={ICON_COLORS[filter.icon]} />
                 </span>
               }
               trailing={selected ? <Icon name="check" className="text-xs" /> : undefined}

@@ -6,6 +6,7 @@ import { formatBytes, formatDate } from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
+import { ICON_COLORS } from "@/config/icons";
 import { Dialog } from "@/components/ui/overlays";
 import { ErrorState } from "@/components/ui/feedback";
 import { Textarea } from "@/components/ui/inputs";
@@ -150,7 +151,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
       <ViewerPanel
         title={entry.name}
         path={entry.path}
-        icon={<Icon name="document" />}
+        icon={<Icon name="document" className={ICON_COLORS.document} />}
         bodyClassName="overflow-hidden"
         actions={
           <div className="flex items-center gap-2">

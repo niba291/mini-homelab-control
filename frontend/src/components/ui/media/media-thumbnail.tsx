@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { getFileIcon, getMediaVersion } from "@/utils/media";
 import Icon from "@/components/ui/icon";
+import { ICON_COLORS } from "@/config/icons";
 
 interface MediaThumbnailProps {
   entry: FileEntry;
@@ -22,22 +23,25 @@ export default function MediaThumbnail({
   const cacheKey = version === null ? entry.path : `${entry.path}|${version}`;
   const failed = failedPath === cacheKey;
 
+  const fileIcon = getFileIcon(entry.name, entry.is_dir);
+  const iconColor = ICON_COLORS[fileIcon] ?? "";
+
   const icon = (
-    <span className="text-lg leading-none select-none">
-      <Icon name={getFileIcon(entry.name, entry.is_dir)} />
+    <span className={`text-lg leading-none select-none ${iconColor}`}>
+      <Icon name={fileIcon} />
     </span>
   );
 
   if (!isMedia) {
     return (
       <span
-        className={
+        className={`${
           size === "grid"
             ? "flex h-28 w-full shrink-0 items-center justify-center text-5xl leading-none select-none"
             : "text-lg leading-none select-none shrink-0"
-        }
+        } ${iconColor}`}
       >
-        <Icon name={getFileIcon(entry.name, entry.is_dir)} />
+        <Icon name={fileIcon} />
       </span>
     );
   }

@@ -15,7 +15,7 @@ import ViewModeOptions, {
   type ViewMode,
 } from "@/components/widget/view-mode-options";
 import { useSettings } from "@/hooks/use-settings";
-import type { IconName } from "@/config/icons";
+import { ICON_COLORS, type IconName } from "@/config/icons";
 
 type OpenMenu = "new" | "mobile" | null;
 
@@ -161,7 +161,7 @@ export default function FileToolbar({
                   size="lg"
                   leading={
                     <span className="leading-none">
-                      <Icon name={action.icon} />
+                      <Icon name={action.icon} className={ICON_COLORS[action.icon]} />
                     </span>
                   }
                   onClick={() => runAction(action.run)}
@@ -262,7 +262,7 @@ export default function FileToolbar({
                       size="sm"
                       leading={
                         <span className="text-base leading-none">
-                          <Icon name={action.icon} />
+                          <Icon name={action.icon} className={ICON_COLORS[action.icon]} />
                         </span>
                       }
                       onClick={() => runAction(action.run)}

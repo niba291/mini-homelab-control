@@ -141,3 +141,25 @@ export const ICONS = {
 } as const satisfies Record<string, PackIconName>;
 
 export type IconName = keyof typeof ICONS;
+
+export const ICON_COLORS: Partial<Record<IconName, string>> = {
+  all: "text-teal-500",
+  folder: "text-amber-500",
+  home: "text-gray-500",
+  image: "text-sky-500",
+  video: "text-rose-500",
+  audio: "text-violet-500",
+  document: "text-blue-500",
+  code: "text-emerald-500",
+  archive: "text-stone-500",
+  file: "text-slate-400",
+  other: "text-slate-400",
+  processes: "text-sky-500",
+  terminal: "text-emerald-500",
+  cron: "text-orange-500",
+  settings: "text-slate-500",
+  upload: "text-sky-500",
+  themeSystem: "text-sky-500",
+  themeLight: "text-amber-400",
+  themeDark: "text-indigo-400",
+};

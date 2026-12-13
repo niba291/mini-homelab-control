@@ -12,6 +12,7 @@ import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
+import { ICON_COLORS } from "@/config/icons";
 
 const VISIBILITY_MARGIN = "160px";
 
@@ -109,7 +110,7 @@ const PdfThumbnail = memo(function PdfThumbnail({
       <div className="flex h-24 w-full items-center justify-center overflow-hidden">
         {visible && failed ? (
           <span className="text-lg leading-none select-none">
-            <Icon name="document" />
+            <Icon name="document" className={ICON_COLORS.document} />
           </span>
         ) : visible ? (
           <>

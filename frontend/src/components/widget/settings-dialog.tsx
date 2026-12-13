@@ -10,6 +10,7 @@ import {
   comboFromEvent,
 } from "@/config/shortcuts";
 import { Button } from "@/components/ui/buttons";
+import { ICON_COLORS } from "@/config/icons";
 import Icon from "@/components/ui/icon";
 import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
@@ -115,7 +116,7 @@ export default function SettingsDialog() {
                   aria-pressed={active}
                 >
                   <span className="text-lg leading-none">
-                    <Icon name={theme.icon} />
+                    <Icon name={theme.icon} className={ICON_COLORS[theme.icon]} />
                   </span>
                   {theme.label}
                 </Button>
