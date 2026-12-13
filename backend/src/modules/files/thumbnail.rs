@@ -681,6 +681,7 @@ mod tests {
                 thumb_retry_ttl: Duration::from_secs(60),
                 thumb_tmp_ttl: Duration::from_secs(300),
                 thumb_prune_interval: Duration::from_secs(600),
+                terminal_max_sessions: 4,
             });
             Self { dir, root, state }
         }

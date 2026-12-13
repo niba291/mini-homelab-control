@@ -22,6 +22,7 @@ pub struct Config {
     pub thumb_retry_ttl: Duration,
     pub thumb_tmp_ttl: Duration,
     pub thumb_prune_interval: Duration,
+    pub terminal_max_sessions: usize,
 }
 
 impl Config {
@@ -144,6 +145,19 @@ impl Config {
         let thumb_prune_interval =
             env_duration("POCKET_THUMB_PRUNE_INTERVAL_SECS", 600, 1, 86400)?;
 
+        let terminal_max_sessions = match env::var("POCKET_TERMINAL_SESSIONS") {
+            Ok(value) => {
+                let sessions = value
+                    .parse::<usize>()
+                    .with_context(|| format!("invalid POCKET_TERMINAL_SESSIONS: {value}"))?;
+                if !(1..=16).contains(&sessions) {
+                    bail!("POCKET_TERMINAL_SESSIONS must be between 1 and 16");
+                }
+                sessions
+            }
+            Err(_) => 4,
+        };
+
         Ok(Self {
             addr,
             root,
@@ -157,6 +171,7 @@ impl Config {
             thumb_retry_ttl,
             thumb_tmp_ttl,
             thumb_prune_interval,
+            terminal_max_sessions,
         })
     }
 

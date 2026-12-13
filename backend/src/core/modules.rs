@@ -40,5 +40,11 @@ pub fn registered_modules() -> Vec<ModuleInfo> {
             description: "System information and metrics",
             enabled: true,
         },
+        ModuleInfo {
+            id: "terminal",
+            name: "Interactive Terminal",
+            description: "Interactive shell sessions over a pseudo-terminal",
+            enabled: true,
+        },
     ]
 }

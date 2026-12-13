@@ -13,6 +13,7 @@ pub mod files;
 pub mod health;
 pub mod services;
 pub mod system;
+pub mod terminal;
 
 use crate::{
     core::modules::{registered_modules, ModuleInfo},
@@ -38,5 +39,6 @@ pub fn router() -> Router<AppState> {
         .nest("/files", files::routes::router())
         .nest("/system", system::routes::router())
         .nest("/services", services::routes::router())
+        .nest("/terminal", terminal::routes::router())
         .route("/modules", get(list_modules))
 }

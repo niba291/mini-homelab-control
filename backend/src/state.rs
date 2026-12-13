@@ -21,17 +21,20 @@ pub struct AppState {
     cron: Arc<Mutex<HashMap<String, CronTask>>>,
     thumbnail_semaphore: Arc<Semaphore>,
     thumbnail_locks: ThumbnailLocks,
+    terminal_sessions: Arc<Semaphore>,
 }
 
 impl AppState {
     pub fn new(config: Config) -> Self {
         let thumbnail_semaphore = Arc::new(Semaphore::new(config.thumb_concurrency));
+        let terminal_sessions = Arc::new(Semaphore::new(config.terminal_max_sessions));
         Self {
             config: Arc::new(config),
             services: Arc::new(Mutex::new(HashMap::new())),
             cron: Arc::new(Mutex::new(HashMap::new())),
             thumbnail_semaphore,
             thumbnail_locks: Arc::new(StdMutex::new(HashMap::new())),
+            terminal_sessions,
         }
     }
 
@@ -65,5 +68,9 @@ impl AppState {
 
     pub fn thumbnail_locks(&self) -> &ThumbnailLocks {
         &self.thumbnail_locks
+    }
+
+    pub fn terminal_sessions(&self) -> &Arc<Semaphore> {
+        &self.terminal_sessions
     }
 }

@@ -57,6 +57,7 @@ async fn root() -> Json<ServerInfo> {
             "GET /api/cron",
             "POST /api/cron",
             "DELETE /api/cron/{name}",
+            "GET /api/terminal/ws?cwd=... (WebSocket)",
         ],
     })
 }
