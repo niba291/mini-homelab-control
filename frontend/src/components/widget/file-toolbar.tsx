@@ -110,13 +110,13 @@ export default function FileToolbar({
 
       <div className="hidden items-center gap-2 md:ml-auto md:flex">
         <Button
-          variant="secondary"
+          variant="ghost"
           size="none"
           pill
           active={selectionMode}
           aria-label={TEXT.files.selectMultiple}
           aria-pressed={selectionMode}
-          className="h-10 w-10 px-0 text-sm shadow-sm hover:shadow"
+          className="rounded-sm"
           onClick={onToggleSelectionMode}
         >
           <span className="leading-none"><Icon name="select" /></span>
