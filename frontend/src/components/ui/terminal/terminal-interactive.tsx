@@ -62,7 +62,9 @@ export default function TerminalInteractive({
 
         {status !== "connected" && (
           <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 border-b border-terminal-border bg-terminal-panel px-3 py-1.5 text-[11px] font-mono text-terminal-muted">
-            <span className="truncate">{statusText(status, message)}</span>
+            <span className="truncate" title={statusText(status, message)}>
+              {statusText(status, message)}
+            </span>
             <Button
               onClick={reconnect}
               theme="terminal"

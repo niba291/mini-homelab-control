@@ -382,6 +382,8 @@ export const TEXT = {
     interactiveDisconnected: "pty desconectado",
     interactiveClosed: "La sesión terminó.",
     interactiveError: "No se pudo conectar con el shell.",
+    interactiveErrorUrl: (url: string) =>
+      `No se pudo conectar con ${url}. Revisa que el backend sea accesible y permita este origen.`,
     interactiveReconnect: "Reconectar",
     interactiveHint:
       "Sesión PTY real con tu shell · la conexión se cierra al apagar el terminal",

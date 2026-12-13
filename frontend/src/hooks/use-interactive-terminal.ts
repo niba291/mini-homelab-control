@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { ENV } from "@/config/env";
+import { TEXT } from "@/config/texts";
 import {
   parseTerminalControl,
   resizePayload,
@@ -155,15 +156,21 @@ export function useInteractiveTerminal({
       setMessage(null);
       setStatus("connecting");
 
-      const ws = new WebSocket(
-        terminalSocketUrl(cwdRef.current, terminal.cols || 80, terminal.rows || 24)
+      const url = terminalSocketUrl(
+        cwdRef.current,
+        terminal.cols || 80,
+        terminal.rows || 24
       );
+      let opened = false;
+
+      const ws = new WebSocket(url);
       ws.binaryType = "arraybuffer";
       socket = ws;
       socketRef.current = ws;
 
       ws.onopen = () => {
         if (disposed || current !== generation) return;
+        opened = true;
         setStatus("connected");
         ws.send(resizePayload(terminal.cols, terminal.rows));
         if (activeRef.current) terminal.focus();
@@ -193,6 +200,7 @@ export function useInteractiveTerminal({
       ws.onerror = () => {
         if (disposed || current !== generation) return;
         setStatus("error");
+        setMessage(TEXT.terminal.interactiveErrorUrl(new URL(url).origin));
       };
 
       ws.onclose = () => {
@@ -202,6 +210,13 @@ export function useInteractiveTerminal({
         }
 
         if (disposed || current !== generation) return;
+
+        if (!opened) {
+          setStatus("error");
+          setMessage(TEXT.terminal.interactiveErrorUrl(new URL(url).origin));
+          return;
+        }
+
         setStatus((previous) => (previous === "error" ? "error" : "closed"));
       };
     };
