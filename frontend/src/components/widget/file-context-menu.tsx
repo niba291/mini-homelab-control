@@ -51,7 +51,7 @@ export default function FileContextMenu({
           ? [
               {
                 label: TEXT.action.download,
-                icon: "⬇️",
+                icon: "download" as const,
                 onClick: () => downloadFile(entry.path, entry.name),
               },
             ]
@@ -60,14 +60,14 @@ export default function FileContextMenu({
           label: multiple
             ? TEXT.action.cutMany(targets.length)
             : TEXT.action.cut,
-          icon: "✂️",
+          icon: "cut",
           onClick: () => onCut(targets),
         },
         ...(!multiple
           ? [
               {
                 label: TEXT.action.rename,
-                icon: "✏️",
+                icon: "rename" as const,
                 onClick: () => onRename(entry),
               },
             ]
@@ -76,7 +76,7 @@ export default function FileContextMenu({
           label: multiple
             ? TEXT.action.deleteMany(targets.length)
             : TEXT.action.delete,
-          icon: "🗑️",
+          icon: "delete",
           danger: true,
           onClick: () => onDelete(targets),
         },
@@ -89,29 +89,29 @@ export default function FileContextMenu({
                   clipboard.length === 1
                     ? TEXT.files.pasteName(clipboard[0].name)
                     : TEXT.files.pasteCount(clipboard.length),
-                icon: "📋",
+                icon: "paste" as const,
                 onClick: onPaste,
               },
             ]
           : []),
         {
           label: TEXT.action.newFolder,
-          icon: "📁",
+          icon: "folder",
           onClick: onNewFolder,
         },
         {
           label: TEXT.action.newDocument,
-          icon: "📝",
+          icon: "document",
           onClick: onNewDocument,
         },
         {
           label: TEXT.action.uploadFile,
-          icon: "📤",
+          icon: "upload",
           onClick: onUploadFile,
         },
         {
           label: TEXT.action.uploadFolder,
-          icon: "📂",
+          icon: "folder",
           onClick: onUploadFolder,
         },
       ];

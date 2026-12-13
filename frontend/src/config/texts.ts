@@ -18,7 +18,7 @@ export const TEXT = {
     discard: "Descartar",
     new: "Nuevo",
     noChanges: "Sin cambios",
-    saved: "✓ Guardado",
+    saved: "Guardado",
     terminal: "Terminal",
   },
   action: {
@@ -238,7 +238,7 @@ export const TEXT = {
     showHidden: "Mostrar ocultos",
     hiddenHint: "Archivos y carpetas que empiezan por «.»",
     fileType: "Tipo de archivo",
-    reset: "↺ Restablecer vista",
+    reset: "Restablecer vista",
     filters: {
       all: "Todos",
       folder: "Carpetas",

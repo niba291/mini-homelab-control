@@ -4,6 +4,7 @@ import { UploadJob } from "@/utils/uploads";
 import { TEXT } from "@/config/texts";
 import { formatBytes } from "@/utils/media";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 
 interface FileUploadPanelProps {
   dragOverFiles: boolean;
@@ -31,7 +32,9 @@ export default function FileUploadPanel({
       {dragOverFiles && (
         <div className="absolute inset-3 z-70 pointer-events-none flex items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-primary-soft/95 backdrop-blur-sm">
           <div className="text-center">
-            <span className="block text-4xl mb-2">📤</span>
+            <span className="mb-2 block text-4xl text-primary">
+              <Icon name="upload" />
+            </span>
             <p className="text-sm font-medium text-primary-strong">
               {TEXT.message.dropFiles}
             </p>
@@ -98,11 +101,13 @@ export default function FileUploadPanel({
             >
               <div className="flex items-center gap-3">
                 <span className="text-lg">
-                  {job.status === "completed"
-                    ? "✅"
-                    : job.status === "failed"
-                      ? "⚠️"
-                      : "📤"}
+                  {job.status === "completed" ? (
+                    <Icon name="check" className="text-success" />
+                  ) : job.status === "failed" ? (
+                    <Icon name="warning" className="rotate-45 text-danger" />
+                  ) : (
+                    <Icon name="upload" />
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p

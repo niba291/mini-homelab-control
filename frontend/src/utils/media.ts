@@ -1,4 +1,5 @@
 import { ENV } from "@/config/env";
+import type { IconName } from "@/config/icons";
 
 const IMAGE_EXTENSIONS = new Set([
   ".jpg",
@@ -131,18 +132,18 @@ export function isVideo(filename: string) {
   return getMediaType(filename) === "video";
 }
 
-export function getFileIcon(filename: string, isDir: boolean): string {
-  if (isDir) return "📁";
+export function getFileIcon(filename: string, isDir: boolean): IconName {
+  if (isDir) return "folder";
   const type = getMediaType(filename);
-  if (type === "image") return "🖼️";
-  if (type === "video") return "🎬";
-  if (type === "audio") return "🎵";
-  if (type === "pdf") return "📕";
-  if (type === "code") return "📜";
+  if (type === "image") return "image";
+  if (type === "video") return "video";
+  if (type === "audio") return "audio";
+  if (type === "pdf") return "document";
+  if (type === "code") return "code";
   const ext = getExtension(filename);
-  if (ext === ".pdf") return "📕";
-  if ([".zip", ".rar", ".7z", ".tar", ".gz"].includes(ext)) return "🗜️";
-  return "📄";
+  if (ext === ".pdf") return "document";
+  if ([".zip", ".rar", ".7z", ".tar", ".gz"].includes(ext)) return "archive";
+  return "file";
 }
 
 export function formatBytes(bytes: number): string {

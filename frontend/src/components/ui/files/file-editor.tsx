@@ -5,6 +5,7 @@ import { downloadFile, FileEntry, getFileContent, saveFileContent } from "@/util
 import { formatBytes, formatDate } from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 import { ErrorState } from "@/components/ui/feedback";
 import { Textarea } from "@/components/ui/inputs";
@@ -128,7 +129,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
                 aria-label={TEXT.editor.fileInformation}
                 title={TEXT.editor.fileInformation}
               >
-                ⓘ
+                <Icon name="info" />
               </Button>
               <Button variant="ghost" size="xs" onClick={onClose}>
                 {TEXT.common.close}
@@ -149,7 +150,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
       <ViewerPanel
         title={entry.name}
         path={entry.path}
-        icon="📄"
+        icon={<Icon name="document" />}
         bodyClassName="overflow-hidden"
         actions={
           <div className="flex items-center gap-2">
@@ -185,7 +186,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               className="ml-2"
               onClick={() => downloadFile(entry.path, entry.name)}
             >
-              ⬇ {TEXT.common.download}
+              <Icon name="download" /> {TEXT.common.download}
             </Button>
             <Button
               variant="ghost"

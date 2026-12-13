@@ -12,6 +12,7 @@ import { FileEditor } from "@/components/ui/files";
 import { MediaViewer } from "@/components/ui/media";
 import { Terminal } from "@/components/ui/terminal";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { ENV } from "@/config/env";
 import { TEXT } from "@/config/texts";
 import { MainView } from "@/config/views";
@@ -164,7 +165,7 @@ export default function Home() {
         aria-label={TEXT.processes.title}
         aria-pressed={view === "processes"}
       >
-        📋
+        <Icon name="processes" />
       </Button>
 
       <Button
@@ -179,7 +180,7 @@ export default function Home() {
         aria-label={TEXT.docker.title}
         aria-pressed={view === "docker"}
       >
-        🐳
+        <Icon name="docker" />
       </Button>
 
       <Button
@@ -190,7 +191,7 @@ export default function Home() {
         className="md:hidden fixed bottom-4 right-4 z-40 shadow-lg"
         aria-label="Terminal"
       >
-        ⌨️
+        <Icon name="terminal" />
       </Button>
     </div>
   );

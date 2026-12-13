@@ -1,18 +1,19 @@
 "use client";
 
 import { TEXT } from "@/config/texts";
+import Icon from "@/components/ui/icon";
+import type { IconName } from "@/config/icons";
 import {
   ListItem,
   SegmentedControl,
-  type SegmentedControlOption,
 } from "@/components/ui/buttons";
 
 export type ViewMode = "list" | "grid";
 export type ViewModeOptionsVariant = "toggle" | "list";
 
-const VIEW_MODES: SegmentedControlOption<ViewMode>[] = [
-  { value: "list", label: TEXT.viewOptions.listView, icon: "☷" },
-  { value: "grid", label: TEXT.viewOptions.gridView, icon: "▦" },
+const VIEW_MODES: { value: ViewMode; label: string; icon: IconName }[] = [
+  { value: "list", label: TEXT.viewOptions.listView, icon: "viewList" },
+  { value: "grid", label: TEXT.viewOptions.gridView, icon: "viewGrid" },
 ];
 
 interface ViewModeOptionsProps {
@@ -31,7 +32,10 @@ export default function ViewModeOptions({
       <SegmentedControl
         value={value}
         onChange={onChange}
-        options={VIEW_MODES}
+        options={VIEW_MODES.map((mode) => ({
+          ...mode,
+          icon: <Icon name={mode.icon} />,
+        }))}
         ariaLabel={TEXT.viewOptions.layout}
       />
     );
@@ -47,8 +51,12 @@ export default function ViewModeOptions({
             key={mode.value}
             size="sm"
             active={active}
-            leading={<span className="text-base leading-none">{mode.icon}</span>}
-            trailing={active ? <span className="text-xs">✓</span> : undefined}
+            leading={
+              <span className="text-base leading-none">
+                <Icon name={mode.icon} />
+              </span>
+            }
+            trailing={active ? <Icon name="check" className="text-xs" /> : undefined}
             onClick={() => onChange(mode.value)}
           >
             {mode.label}

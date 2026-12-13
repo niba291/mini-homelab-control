@@ -3,6 +3,7 @@
 import { FileEntry } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 
 interface FileClipboardBannerProps {
   entries: FileEntry[];
@@ -18,10 +19,10 @@ export default function FileClipboardBanner({
       <span className="truncate">
         {entries.length === 1 ? (
           <>
-            ✂️ <strong>{entries[0].name}</strong> {TEXT.files.cutPaste}
+            <Icon name="cut" /> <strong>{entries[0].name}</strong> {TEXT.files.cutPaste}
           </>
         ) : (
-          <>✂️ {TEXT.files.cutPasteMany(entries.length)}</>
+          <><Icon name="cut" /> {TEXT.files.cutPasteMany(entries.length)}</>
         )}
       </span>
       <Button

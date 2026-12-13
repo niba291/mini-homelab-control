@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { formatBytes, formatDate } from "@/utils/media";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { MediaThumbnail } from "@/components/ui/media";
 import { cn } from "@/utils/cn";
 import { getDragEntries, setDragEntries } from "@/utils/drag";
@@ -193,7 +194,7 @@ export default function FileItem({
           size="icon-sm"
           aria-label="Más acciones"
         >
-          <span className="text-sm leading-none">⋮</span>
+          <span className="text-sm leading-none"><Icon name="more" /></span>
         </Button>
       </div>
     </div>

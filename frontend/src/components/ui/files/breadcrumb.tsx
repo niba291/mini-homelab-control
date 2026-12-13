@@ -5,6 +5,7 @@ import { FileEntry } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { getDragEntries } from "@/utils/drag";
 
 interface BreadcrumbItem {
@@ -66,7 +67,7 @@ export default function Breadcrumb({
           dropClasses("/")
         )}
       >
-        <span className="text-[11px]">🏠</span>
+        <span className="text-[11px]"><Icon name="home" /></span>
         <span className="font-medium">{TEXT.sidebar.drive}</span>
       </Button>
 

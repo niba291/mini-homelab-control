@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import {
   FileSortField,
   SortDirection,
@@ -40,7 +41,12 @@ export default function FileSortHeader({
       >
         {label}
         {isActive && (
-          <span aria-hidden="true">{direction === "asc" ? "↑" : "↓"}</span>
+          <span aria-hidden="true">
+            <Icon
+              name="sort"
+              className={direction === "asc" ? "rotate-90" : "-rotate-90"}
+            />
+          </span>
         )}
       </Button>
     </div>

@@ -5,21 +5,23 @@ import { FileTypeFilter } from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button, ListItem } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
 import { MenuPanel } from "@/components/ui/overlays";
 import { Dot } from "@/components/ui/feedback";
 import { useSettings } from "@/hooks/use-settings";
+import type { IconName } from "@/config/icons";
 
-const FILTERS: { value: FileTypeFilter; label: string; icon: string }[] = [
-  { value: "all", label: TEXT.viewOptions.filters.all, icon: "🗂️" },
-  { value: "folder", label: TEXT.viewOptions.filters.folder, icon: "📁" },
-  { value: "image", label: TEXT.viewOptions.filters.image, icon: "🖼️" },
-  { value: "video", label: TEXT.viewOptions.filters.video, icon: "🎬" },
-  { value: "audio", label: TEXT.viewOptions.filters.audio, icon: "🎵" },
-  { value: "document", label: TEXT.viewOptions.filters.document, icon: "📕" },
-  { value: "code", label: TEXT.viewOptions.filters.code, icon: "📜" },
-  { value: "other", label: TEXT.viewOptions.filters.other, icon: "📄" },
+const FILTERS: { value: FileTypeFilter; label: string; icon: IconName }[] = [
+  { value: "all", label: TEXT.viewOptions.filters.all, icon: "all" },
+  { value: "folder", label: TEXT.viewOptions.filters.folder, icon: "folder" },
+  { value: "image", label: TEXT.viewOptions.filters.image, icon: "image" },
+  { value: "video", label: TEXT.viewOptions.filters.video, icon: "video" },
+  { value: "audio", label: TEXT.viewOptions.filters.audio, icon: "audio" },
+  { value: "document", label: TEXT.viewOptions.filters.document, icon: "document" },
+  { value: "code", label: TEXT.viewOptions.filters.code, icon: "code" },
+  { value: "other", label: TEXT.viewOptions.filters.other, icon: "other" },
 ];
 
 interface ViewOptionsProps {
@@ -70,9 +72,11 @@ export function ViewOptionsContent({
               size="sm"
               active={selected}
               leading={
-                <span className="text-base leading-none">{filter.icon}</span>
+                <span className="text-base leading-none">
+                  <Icon name={filter.icon} />
+                </span>
               }
-              trailing={selected ? <span className="text-xs">✓</span> : undefined}
+              trailing={selected ? <Icon name="check" className="text-xs" /> : undefined}
               onClick={() => onTypeFilterChange(filter.value)}
             >
               {filter.label}
@@ -87,6 +91,7 @@ export function ViewOptionsContent({
           <div className="px-2">
             <ListItem
               size="sm"
+              leading={<span className="text-base leading-none"><Icon name="reset" /></span>}
               onClick={() => {
                 onShowHiddenChange(false);
                 onTypeFilterChange("all");
@@ -149,7 +154,9 @@ export default function ViewOptions({
         pill
         className="relative h-10 w-10 px-0 text-sm shadow-sm hover:shadow md:h-auto md:w-auto md:px-4 md:py-2.5"
       >
-        <span className="text-base leading-none">⚙️</span>
+        <span className="text-base leading-none">
+          <Icon name="settings" />
+        </span>
         <span className="hidden md:inline">{TEXT.viewOptions.title}</span>
         {active && <Dot />}
       </Button>

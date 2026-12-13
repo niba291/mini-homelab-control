@@ -9,6 +9,7 @@ import {
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/inputs";
 import {
@@ -90,14 +91,14 @@ export default function ProcessesPanel() {
           disabled={loading}
           onClick={() => void reload()}
         >
-          ↻ {TEXT.processes.refresh}
+          <Icon name="refresh" /> {TEXT.processes.refresh}
         </Button>
       </header>
 
       <div className="border-b border-border px-4 py-2 md:px-6">
         <div className="relative max-w-md">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-subtle">
-            🔍
+            <Icon name="search" />
           </span>
           <Input
             variant="search"

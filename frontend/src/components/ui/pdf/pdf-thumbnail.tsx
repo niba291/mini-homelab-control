@@ -11,6 +11,7 @@ import {
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 
 const VISIBILITY_MARGIN = "160px";
 
@@ -107,7 +108,9 @@ const PdfThumbnail = memo(function PdfThumbnail({
     >
       <div className="flex h-24 w-full items-center justify-center overflow-hidden">
         {visible && failed ? (
-          <span className="text-lg leading-none select-none">📕</span>
+          <span className="text-lg leading-none select-none">
+            <Icon name="document" />
+          </span>
         ) : visible ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}

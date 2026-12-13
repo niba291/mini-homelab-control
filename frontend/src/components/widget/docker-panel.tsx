@@ -10,6 +10,7 @@ import {
 } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   ContainerCard,
@@ -86,7 +87,7 @@ export default function DockerPanel() {
           </p>
         </div>
         <Button variant="primary" size="xs" onClick={() => setComposeOpen(true)}>
-          + {TEXT.docker.compose.create}
+          <Icon name="add" /> {TEXT.docker.compose.create}
         </Button>
         <Button
           variant="secondary"
@@ -95,7 +96,7 @@ export default function DockerPanel() {
           disabled={loading}
           onClick={() => void reload()}
         >
-          ↻ {TEXT.docker.refresh}
+          <Icon name="refresh" /> {TEXT.docker.refresh}
         </Button>
       </header>
 

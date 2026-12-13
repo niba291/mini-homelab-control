@@ -10,14 +10,16 @@ import {
   comboFromEvent,
 } from "@/config/shortcuts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
 import { Dialog } from "@/components/ui/overlays";
+import type { IconName } from "@/config/icons";
 
-const THEMES: { value: ThemeMode; label: string; icon: string }[] = [
-  { value: "system", label: TEXT.settings.themes.system, icon: "🖥️" },
-  { value: "light", label: TEXT.settings.themes.light, icon: "☀️" },
-  { value: "dark", label: TEXT.settings.themes.dark, icon: "🌙" },
+const THEMES: { value: ThemeMode; label: string; icon: IconName }[] = [
+  { value: "system", label: TEXT.settings.themes.system, icon: "themeSystem" },
+  { value: "light", label: TEXT.settings.themes.light, icon: "themeLight" },
+  { value: "dark", label: TEXT.settings.themes.dark, icon: "themeDark" },
 ];
 
 type ControlKey =
@@ -112,7 +114,9 @@ export default function SettingsDialog() {
                   onClick={() => updateSetting("theme", theme.value)}
                   aria-pressed={active}
                 >
-                  <span className="text-lg leading-none">{theme.icon}</span>
+                  <span className="text-lg leading-none">
+                    <Icon name={theme.icon} />
+                  </span>
                   {theme.label}
                 </Button>
               );

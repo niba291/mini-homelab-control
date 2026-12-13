@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CronTask } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import {
   CronTaskCreateDialog,
@@ -62,10 +63,10 @@ export default function CronPanel() {
           disabled={loading}
           onClick={() => void reload()}
         >
-          ↻ {TEXT.cron.refresh}
+          <Icon name="refresh" /> {TEXT.cron.refresh}
         </Button>
         <Button variant="primary" size="xs" onClick={() => setCreateOpen(true)}>
-          + {TEXT.cron.create}
+          <Icon name="add" /> {TEXT.cron.create}
         </Button>
       </header>
 

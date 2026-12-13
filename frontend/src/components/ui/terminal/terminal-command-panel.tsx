@@ -4,6 +4,7 @@ import { TEXT } from "@/config/texts";
 import { SavedCommand } from "@/utils/saved-commands";
 import { savedCommandText } from "@/utils/terminal-format";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { EmptyState } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/inputs";
 import { MenuPanel } from "@/components/ui/overlays";
@@ -54,7 +55,7 @@ export default function TerminalCommandPanel({
         <div className="sticky top-0 z-10 bg-terminal-panel border-b border-terminal-border">
           <div className="flex items-center justify-between gap-2 px-3 py-2">
             <SectionLabel tone="terminal">
-              ★ {TEXT.terminal.savedTitle} ({savedCommands.length})
+              <Icon name="saved" /> {TEXT.terminal.savedTitle} ({savedCommands.length})
             </SectionLabel>
             <Button
               theme="terminal"
@@ -82,7 +83,7 @@ export default function TerminalCommandPanel({
               size="xs"
               className="shrink-0"
             >
-              ＋ Guardar
+              <Icon name="save" /> Guardar
             </Button>
           </div>
         </div>
@@ -161,7 +162,7 @@ export default function TerminalCommandPanel({
                           aria-label={TEXT.terminal.run}
                           onClick={() => onRunSaved(item)}
                         >
-                          ▶
+                          <Icon name="play" />
                         </Button>
                         <Button
                           theme="terminal"
@@ -171,7 +172,7 @@ export default function TerminalCommandPanel({
                           aria-label={TEXT.terminal.useInInput}
                           onClick={() => onUseSaved(item)}
                         >
-                          ↳
+                          <Icon name="use" />
                         </Button>
                         <Button
                           theme="terminal"
@@ -181,7 +182,7 @@ export default function TerminalCommandPanel({
                           aria-label={TEXT.common.edit}
                           onClick={() => onEditSaved(item)}
                         >
-                          ✏️
+                          <Icon name="rename" />
                         </Button>
                         <Button
                           theme="terminal"
@@ -191,7 +192,7 @@ export default function TerminalCommandPanel({
                           aria-label={TEXT.common.delete}
                           onClick={() => onRequestDelete(item.id)}
                         >
-                          🗑️
+                          <Icon name="delete" />
                         </Button>
                       </div>
                     )}

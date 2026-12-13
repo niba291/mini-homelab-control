@@ -11,6 +11,7 @@ import { useImageZoom } from "@/hooks/use-image-zoom";
 import { useSwipeNavigation } from "@/hooks/use-swipe-navigation";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { ViewerPanel } from "@/components/ui/overlays";
 import MediaAudio from "@/components/ui/media/media-audio";
 import MediaImage from "@/components/ui/media/media-image";
@@ -224,7 +225,7 @@ export default function MediaViewer({
     <ViewerPanel
       title={entry.name}
       path={entry.path}
-      icon={getFileIcon(entry.name, false)}
+      icon={<Icon name={getFileIcon(entry.name, false)} />}
       className="border-0 rounded-none bg-transparent shadow-none"
       headerClassName="bg-transparent"
       footerClassName="bg-transparent flex-wrap gap-y-1"
@@ -254,7 +255,7 @@ export default function MediaViewer({
                   aria-label={TEXT.media.zoomOut}
                   title={TEXT.media.zoomOut}
                 >
-                  −
+                  <Icon name="remove" />
                 </Button>
                 <span className="min-w-10 text-center font-mono text-muted">
                   {Math.round(zoom * 100)}%
@@ -267,7 +268,7 @@ export default function MediaViewer({
                   aria-label={TEXT.media.zoomIn}
                   title={TEXT.media.zoomIn}
                 >
-                  +
+                  <Icon name="add" />
                 </Button>
                 <Button
                   variant="link"
@@ -281,7 +282,7 @@ export default function MediaViewer({
                     {TEXT.media.resetZoom}
                   </span>
                   <span className="sm:hidden" aria-hidden="true">
-                    ↺
+                    <Icon name="reset" />
                   </span>
                 </Button>
               </div>
@@ -303,7 +304,7 @@ export default function MediaViewer({
                     : TEXT.media.fullscreen
                 }
               >
-                ⛶
+                <Icon name="fullscreen" />
               </Button>
             )}
             {isPlayable && (
@@ -316,7 +317,8 @@ export default function MediaViewer({
                 aria-label={TEXT.media.loop}
                 title={TEXT.media.loop}
               >
-                🔁 <span className="hidden sm:inline">{TEXT.media.loop}</span>
+                <Icon name="loop" />{" "}
+                <span className="hidden sm:inline">{TEXT.media.loop}</span>
               </Button>
             )}
             {isPlayable && (
@@ -329,7 +331,8 @@ export default function MediaViewer({
                 aria-label={TEXT.media.shuffle}
                 title={TEXT.media.shuffle}
               >
-                🔀 <span className="hidden sm:inline">{TEXT.media.shuffle}</span>
+                <Icon name="shuffle" />{" "}
+                <span className="hidden sm:inline">{TEXT.media.shuffle}</span>
               </Button>
             )}
             <Button
@@ -341,7 +344,7 @@ export default function MediaViewer({
             >
               <span className="hidden sm:inline">{TEXT.media.openNewTab}</span>
               <span className="sm:hidden" aria-hidden="true">
-                ↗
+                <Icon name="open" />
               </span>
             </Button>
             <Button
@@ -352,10 +355,10 @@ export default function MediaViewer({
               title={TEXT.common.download}
             >
               <span className="hidden sm:inline">
-                ⬇ {TEXT.common.download}
+                <Icon name="download" /> {TEXT.common.download}
               </span>
               <span className="sm:hidden" aria-hidden="true">
-                ⬇
+                <Icon name="download" />
               </span>
             </Button>
           </div>
@@ -413,7 +416,7 @@ export default function MediaViewer({
               aria-label={TEXT.media.previous}
               title={TEXT.media.previous}
             >
-              ‹
+              <Icon name="previous" />
             </Button>
             <Button
               variant="ghost"
@@ -424,7 +427,7 @@ export default function MediaViewer({
               aria-label={TEXT.media.next}
               title={TEXT.media.next}
             >
-              ›
+              <Icon name="next" />
             </Button>
           </div>
         )}

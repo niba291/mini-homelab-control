@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FileTypeFilter } from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { Button, ListItem } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Input } from "@/components/ui/inputs";
 import { MenuPanel } from "@/components/ui/overlays";
 import SectionLabel from "@/components/ui/section-label";
@@ -14,6 +15,7 @@ import ViewModeOptions, {
   type ViewMode,
 } from "@/components/widget/view-mode-options";
 import { useSettings } from "@/hooks/use-settings";
+import type { IconName } from "@/config/icons";
 
 type OpenMenu = "new" | "mobile" | null;
 
@@ -74,11 +76,11 @@ export default function FileToolbar({
     };
   }, [openMenu, shortcuts]);
 
-  const actions = [
-    { label: TEXT.button.newFolder, icon: "📁", run: onNewFolder },
-    { label: TEXT.button.newDocument, icon: "📝", run: onNewDocument },
-    { label: TEXT.button.uploadFile, icon: "📤", run: onUploadFile },
-    { label: TEXT.button.uploadFolder, icon: "📂", run: onUploadFolder },
+  const actions: { label: string; icon: IconName; run: () => void }[] = [
+    { label: TEXT.button.newFolder, icon: "folder", run: onNewFolder },
+    { label: TEXT.button.newDocument, icon: "document", run: onNewDocument },
+    { label: TEXT.button.uploadFile, icon: "upload", run: onUploadFile },
+    { label: TEXT.button.uploadFolder, icon: "folder", run: onUploadFolder },
   ];
 
   const runAction = (run: () => void) => {
@@ -95,7 +97,7 @@ export default function FileToolbar({
     >
       <div className="relative min-w-0 flex-1 md:max-w-2xl">
         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-subtle text-sm">
-          🔍
+          <Icon name="search" />
         </span>
         <Input
           variant="search"
@@ -117,7 +119,7 @@ export default function FileToolbar({
           className="h-10 w-10 px-0 text-sm shadow-sm hover:shadow"
           onClick={onToggleSelectionMode}
         >
-          <span className="leading-none">☑️</span>
+          <span className="leading-none"><Icon name="select" /></span>
         </Button>
 
         <ViewModeOptions value={viewMode} onChange={onViewModeChange} />
@@ -142,7 +144,9 @@ export default function FileToolbar({
               setOpenMenu(openMenu === "new" ? null : "new")
             }
           >
-            <span className="text-primary text-lg leading-none">+</span>
+            <span className="text-primary text-lg leading-none">
+              <Icon name="add" />
+            </span>
             <span className="hidden md:inline">{TEXT.button.new}</span>
           </Button>
 
@@ -156,7 +160,9 @@ export default function FileToolbar({
                   key={action.label}
                   size="lg"
                   leading={
-                    <span className="leading-none">{action.icon}</span>
+                    <span className="leading-none">
+                      <Icon name={action.icon} />
+                    </span>
                   }
                   onClick={() => runAction(action.run)}
                 >
@@ -179,7 +185,7 @@ export default function FileToolbar({
           className="h-10 w-10 px-0 text-sm shadow-sm"
           onClick={onToggleSelectionMode}
         >
-          ☑️
+          <Icon name="select" />
         </Button>
 
         <Button
@@ -195,7 +201,7 @@ export default function FileToolbar({
             setOpenMenu(openMenu === "mobile" ? null : "mobile")
           }
         >
-          ☰
+          <Icon name="menu" />
         </Button>
 
         {openMenu === "mobile" && (
@@ -221,7 +227,7 @@ export default function FileToolbar({
                   aria-label={TEXT.common.close}
                   onClick={() => setOpenMenu(null)}
                 >
-                  ✕
+                  <Icon name="close" className="rotate-45" />
                 </Button>
               </div>
 
@@ -256,7 +262,7 @@ export default function FileToolbar({
                       size="sm"
                       leading={
                         <span className="text-base leading-none">
-                          {action.icon}
+                          <Icon name={action.icon} />
                         </span>
                       }
                       onClick={() => runAction(action.run)}
@@ -272,7 +278,9 @@ export default function FileToolbar({
                   <ListItem
                     size="sm"
                     leading={
-                      <span className="text-base leading-none">⚙️</span>
+                      <span className="text-base leading-none">
+                        <Icon name="settings" />
+                      </span>
                     }
                     onClick={() => {
                       setOpenMenu(null);

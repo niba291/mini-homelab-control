@@ -2,6 +2,7 @@
 
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dot } from "@/components/ui/feedback";
 
 interface TerminalHeaderProps {
@@ -48,7 +49,7 @@ export default function TerminalHeader({
           size="xs"
           className="text-xs"
         >
-          ★ {TEXT.terminal.savedTitle}
+          <Icon name="saved" /> {TEXT.terminal.savedTitle}
         </Button>
         <Button
           onClick={onClear}

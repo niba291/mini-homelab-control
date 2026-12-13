@@ -9,6 +9,7 @@ import { FileEntry } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { formatBytes } from "@/utils/media";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 import { Input } from "@/components/ui/inputs";
 
@@ -120,7 +121,7 @@ export function UploadDialog({
       {files.length > 0 && (
         <div className="mt-3 space-y-2">
           <p className="text-xs text-muted truncate">
-            📄{" "}
+            <Icon name="document" />{" "}
             {files.length === 1
               ? `${files[0].name} (${formatBytes(files[0].size)})`
               : TEXT.message.filesSelected(files.length)}

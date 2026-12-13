@@ -2,6 +2,7 @@
 
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 
 interface FileSelectionBarProps {
   count: number;
@@ -26,10 +27,10 @@ export default function FileSelectionBar({
       </span>
       <div className="ml-auto flex items-center gap-1">
         <Button variant="ghost" size="xs" onClick={onCut}>
-          ✂️ {TEXT.action.cut}
+          <Icon name="cut" /> {TEXT.action.cut}
         </Button>
         <Button variant="dangerGhost" size="xs" onClick={onDelete}>
-          🗑️ {TEXT.button.delete}
+          <Icon name="delete" /> {TEXT.button.delete}
         </Button>
         <Button variant="ghost" size="xs" onClick={onClear}>
           {TEXT.common.cancel}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { getFileIcon, getMediaVersion } from "@/utils/media";
+import Icon from "@/components/ui/icon";
 
 interface MediaThumbnailProps {
   entry: FileEntry;
@@ -23,7 +24,7 @@ export default function MediaThumbnail({
 
   const icon = (
     <span className="text-lg leading-none select-none">
-      {getFileIcon(entry.name, entry.is_dir)}
+      <Icon name={getFileIcon(entry.name, entry.is_dir)} />
     </span>
   );
 
@@ -36,7 +37,7 @@ export default function MediaThumbnail({
             : "text-lg leading-none select-none shrink-0"
         }
       >
-        {getFileIcon(entry.name, entry.is_dir)}
+        <Icon name={getFileIcon(entry.name, entry.is_dir)} />
       </span>
     );
   }
@@ -73,7 +74,7 @@ export default function MediaThumbnail({
           />
           {type === "video" && (
             <span className="absolute inset-0 flex items-center justify-center bg-black/20 text-xs text-white">
-              ▶
+              <Icon name="play" />
             </span>
           )}
         </>

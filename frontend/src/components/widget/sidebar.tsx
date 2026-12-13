@@ -3,6 +3,7 @@
 import { TEXT } from "@/config/texts";
 import { ENV } from "@/config/env";
 import { ListItem } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import SectionLabel from "@/components/ui/section-label";
 import { useSystemInfo } from "@/hooks/use-system-info";
 import { useSettings } from "@/hooks/use-settings";
@@ -78,7 +79,7 @@ export default function Sidebar({
           pill
           active={atRoot && view === "files"}
           activeVariant="primary"
-          leading={<span className="text-base leading-none">🗂️</span>}
+          leading={<span className="text-base leading-none"><Icon name="home" /></span>}
           onClick={() => onNavigate(ENV.initialPath)}
         >
           {TEXT.sidebar.drive}
@@ -89,7 +90,7 @@ export default function Sidebar({
           pill
           active={view === "docker"}
           activeVariant="neutral"
-          leading={<span className="text-base leading-none">🐳</span>}
+          leading={<span className="text-base leading-none"><Icon name="docker" /></span>}
           onClick={() => onOpenView("docker")}
         >
           {TEXT.docker.title}
@@ -100,7 +101,7 @@ export default function Sidebar({
           pill
           active={view === "processes"}
           activeVariant="neutral"
-          leading={<span className="text-base leading-none">📋</span>}
+          leading={<span className="text-base leading-none"><Icon name="processes" /></span>}
           onClick={() => onOpenView("processes")}
         >
           {TEXT.processes.title}
@@ -111,7 +112,7 @@ export default function Sidebar({
           pill
           active={terminalOpen}
           activeVariant="neutral"
-          leading={<span className="text-base leading-none">⌨️</span>}
+          leading={<span className="text-base leading-none"><Icon name="terminal" /></span>}
           onClick={onToggleTerminal}
         >
           {TEXT.common.terminal}
@@ -122,7 +123,7 @@ export default function Sidebar({
           pill
           active={view === "cron"}
           activeVariant="neutral"
-          leading={<span className="text-base leading-none">🕒</span>}
+          leading={<span className="text-base leading-none"><Icon name="cron" /></span>}
           onClick={() => onOpenView("cron")}
         >
           {TEXT.cron.title}
@@ -133,7 +134,7 @@ export default function Sidebar({
           pill
           active={settingsOpen}
           activeVariant="neutral"
-          leading={<span className="text-base leading-none">⚙️</span>}
+          leading={<span className="text-base leading-none"><Icon name="settings" /></span>}
           onClick={openSettings}
         >
           {TEXT.settings.title}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { TEXT } from "@/config/texts";
 import { MAX_ZOOM, MIN_ZOOM } from "@/components/ui/pdf/pdf-constants";
 
@@ -52,7 +53,7 @@ export default function PdfToolbar({
         aria-label={TEXT.media.pdfPreviousPage}
         title={TEXT.media.pdfPreviousPage}
       >
-        ‹
+        <Icon name="previous" />
       </Button>
       <input
         key={page}
@@ -86,7 +87,7 @@ export default function PdfToolbar({
         aria-label={TEXT.media.pdfNextPage}
         title={TEXT.media.pdfNextPage}
       >
-        ›
+        <Icon name="next" />
       </Button>
       <span className="mx-1 h-5 border-l border-white/20" />
       <Button
@@ -98,7 +99,7 @@ export default function PdfToolbar({
         aria-label={TEXT.media.zoomOut}
         title={TEXT.media.zoomOut}
       >
-        −
+        <Icon name="remove" />
       </Button>
       <span className="min-w-10 text-center font-mono text-xs">
         {Math.round(zoom * 100)}%
@@ -112,7 +113,7 @@ export default function PdfToolbar({
         aria-label={TEXT.media.zoomIn}
         title={TEXT.media.zoomIn}
       >
-        +
+        <Icon name="add" />
       </Button>
       <Button
         variant="link"
@@ -136,7 +137,7 @@ export default function PdfToolbar({
           expanded ? TEXT.media.pdfExitFullscreen : TEXT.media.pdfFullscreen
         }
       >
-        {expanded ? "⤡" : "⛶"}
+        <Icon name="fullscreen" />
       </Button>
     </div>
   );
