@@ -231,7 +231,7 @@ export default function MediaViewer({
       footerClassName="bg-transparent flex-wrap gap-y-1"
       actions={
         <Button variant="ghost" size="xs" onClick={onClose}>
-          {TEXT.common.close}
+          <Icon name="close" className="rotate-45" /> {TEXT.common.close}
         </Button>
       }
       bodyClassName="relative bg-black overflow-hidden"

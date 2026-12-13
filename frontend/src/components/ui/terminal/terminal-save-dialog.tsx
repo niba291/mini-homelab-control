@@ -4,6 +4,7 @@ import { FormEvent } from "react";
 import { TEXT } from "@/config/texts";
 import { SaveDraft } from "@/hooks/use-saved-commands";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 import { FormField } from "@/components/ui/inputs";
 import { Input } from "@/components/ui/inputs";
@@ -37,10 +38,10 @@ export default function TerminalSaveDialog({
       actions={
         <>
           <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
-            Cancelar
+            <Icon name="close" className="rotate-45" /> Cancelar
           </Button>
           <Button type="submit" theme="terminal" variant="primary" size="xs">
-            Guardar
+            <Icon name="save" /> Guardar
           </Button>
         </>
       }

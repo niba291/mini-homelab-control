@@ -4,6 +4,7 @@ import { ProcessInfo } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dot } from "@/components/ui/feedback";
 import {
   processStateLabel,
@@ -75,7 +76,7 @@ export default function ProcessRow({
         aria-label={`${TEXT.processes.actions.delete} ${process.name} (PID ${process.pid})`}
         onClick={() => onDelete(process)}
       >
-        {TEXT.processes.actions.delete}
+        <Icon name="delete" /> {TEXT.processes.actions.delete}
       </Button>
     </article>
   );

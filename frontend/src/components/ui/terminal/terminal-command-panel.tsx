@@ -64,7 +64,7 @@ export default function TerminalCommandPanel({
               className="text-[11px]"
               onClick={onClose}
             >
-              {TEXT.terminal.close}
+              <Icon name="close" className="rotate-45" /> {TEXT.terminal.close}
             </Button>
           </div>
           <div className="flex items-center gap-2 px-3 pb-2">
@@ -100,7 +100,7 @@ export default function TerminalCommandPanel({
                   pill
                   onClick={onSaveCurrent}
                 >
-                  {TEXT.terminal.saveCurrent}
+                  <Icon name="save" /> {TEXT.terminal.saveCurrent}
                 </Button>
               </div>
             </EmptyState>
@@ -182,7 +182,7 @@ export default function TerminalCommandPanel({
                           aria-label={TEXT.common.edit}
                           onClick={() => onEditSaved(item)}
                         >
-                          <Icon name="rename" />
+                          <Icon name="edit" />
                         </Button>
                         <Button
                           theme="terminal"

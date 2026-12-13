@@ -122,7 +122,7 @@ export default function PdfToolbar({
         onClick={onResetZoom}
         disabled={!expanded && zoom === 1}
       >
-        {TEXT.media.resetZoom}
+        <Icon name="reset" /> {TEXT.media.resetZoom}
       </Button>
       <span className="mx-1 h-5 border-l border-white/20" />
       <Button

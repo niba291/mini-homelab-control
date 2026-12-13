@@ -40,7 +40,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
           size="sm"
           onClick={() => setMetadataOpen(false)}
         >
-          {TEXT.common.close}
+          <Icon name="close" className="rotate-45" /> {TEXT.common.close}
         </Button>
       }
     >
@@ -132,7 +132,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
                 <Icon name="info" />
               </Button>
               <Button variant="ghost" size="xs" onClick={onClose}>
-                {TEXT.common.close}
+                <Icon name="close" className="rotate-45" /> {TEXT.common.close}
               </Button>
             </div>
           }
@@ -170,7 +170,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               onClick={handleDiscard}
               disabled={!isDirty || saving}
             >
-              {TEXT.common.discard}
+              <Icon name="reset" /> {TEXT.common.discard}
             </Button>
             <Button
               variant="primary"
@@ -178,7 +178,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               disabled={!isDirty || saving}
               onClick={handleSave}
             >
-              {saving ? TEXT.common.saving : TEXT.common.save}
+              <Icon name="save" /> {saving ? TEXT.common.saving : TEXT.common.save}
             </Button>
             <Button
               variant="link"
@@ -195,10 +195,10 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               aria-label={TEXT.editor.fileInformation}
               title={TEXT.editor.fileInformation}
             >
-              ⓘ
+              <Icon name="info" />
             </Button>
             <Button variant="ghost" size="xs" onClick={onClose}>
-              {TEXT.common.close}
+              <Icon name="close" className="rotate-45" /> {TEXT.common.close}
             </Button>
           </div>
         }

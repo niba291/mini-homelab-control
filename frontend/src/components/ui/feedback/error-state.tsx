@@ -3,6 +3,7 @@
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 
 interface ErrorStateProps {
   message: string;
@@ -27,7 +28,7 @@ export default function ErrorState({
           className="mt-3"
           onClick={onRetry}
         >
-          {retryLabel}
+          <Icon name="refresh" /> {retryLabel}
         </Button>
       )}
     </div>

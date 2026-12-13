@@ -45,7 +45,7 @@ export function NameDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
           </Button>
           <Button
             type="submit"
@@ -54,7 +54,7 @@ export function NameDialog({
             pill
             disabled={!name.trim()}
           >
-            {TEXT.button.create}
+            <Icon name="add" /> {TEXT.button.create}
           </Button>
         </>
       }
@@ -97,7 +97,7 @@ export function UploadDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
           </Button>
           <Button
             variant="primary"
@@ -106,7 +106,7 @@ export function UploadDialog({
             onClick={onSubmit}
             disabled={files.length === 0}
           >
-            {TEXT.button.upload}
+            <Icon name="upload" /> {TEXT.button.upload}
           </Button>
         </>
       }
@@ -160,7 +160,7 @@ export function RenameDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
           </Button>
           <Button
             type="submit"
@@ -169,7 +169,7 @@ export function RenameDialog({
             pill
             disabled={!name.trim()}
           >
-            {TEXT.button.rename}
+            <Icon name="rename" /> {TEXT.button.rename}
           </Button>
         </>
       }
@@ -209,10 +209,10 @@ export function DeleteDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
           </Button>
           <Button variant="danger" size="md" pill onClick={onConfirm}>
-            {TEXT.button.delete}
+            <Icon name="delete" /> {TEXT.button.delete}
           </Button>
         </>
       }

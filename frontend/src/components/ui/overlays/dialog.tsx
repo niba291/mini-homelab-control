@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Tone } from "@/components/ui/tone";
 
 interface DialogProps {
@@ -68,7 +69,7 @@ export default function Dialog({
         </h2>
         {isTerminal && onClose && (
           <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
-            {TEXT.terminal.close}
+            <Icon name="close" className="rotate-45" /> {TEXT.terminal.close}
           </Button>
         )}
       </div>

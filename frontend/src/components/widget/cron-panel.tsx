@@ -122,7 +122,7 @@ export default function CronPanel() {
                     setDeleting(task);
                   }}
                 >
-                  {TEXT.cron.delete}
+                  <Icon name="delete" /> {TEXT.cron.delete}
                 </Button>
               </div>
             </article>

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 import { Input, Textarea } from "@/components/ui/inputs";
 import { useCronTasks } from "@/hooks/use-cron-tasks";
@@ -53,10 +54,10 @@ export default function CronTaskCreateDialog({
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            {TEXT.common.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
           </Button>
           <Button variant="primary" size="sm" disabled={busy}>
-            {busy ? TEXT.common.saving : TEXT.common.create}
+            {busy ? <Icon name="save" /> : <Icon name="add" />} {busy ? TEXT.common.saving : TEXT.common.create}
           </Button>
         </>
       }

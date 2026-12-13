@@ -3,6 +3,7 @@
 import { CronTask } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 
 interface CronTaskDeleteDialogProps {
@@ -30,10 +31,10 @@ export default function CronTaskDeleteDialog({
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={onCancel}>
-            {TEXT.common.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
           </Button>
           <Button variant="danger" size="sm" disabled={busy} onClick={onConfirm}>
-            {TEXT.common.delete}
+            <Icon name="delete" /> {TEXT.common.delete}
           </Button>
         </>
       }

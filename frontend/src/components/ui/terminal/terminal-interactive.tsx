@@ -9,6 +9,7 @@ import {
   useInteractiveTerminal,
 } from "@/hooks/use-interactive-terminal";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 
 interface TerminalInteractiveProps {
   cwd?: string;
@@ -100,7 +101,7 @@ export default function TerminalInteractive({
               size="xs"
               className="shrink-0"
             >
-              {TEXT.terminal.interactiveReconnect}
+              <Icon name="refresh" /> {TEXT.terminal.interactiveReconnect}
             </Button>
           </div>
         )}

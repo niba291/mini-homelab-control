@@ -3,6 +3,7 @@
 import { ProcessInfo } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 
 export type ProcessAction = "stop" | "kill";
@@ -41,7 +42,7 @@ export default function ProcessActionDialog({
             disabled={!!busy}
             onClick={onCancel}
           >
-            {TEXT.common.cancel}
+            <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
           </Button>
           <Button
             variant="secondary"
@@ -49,7 +50,7 @@ export default function ProcessActionDialog({
             disabled={!!busy}
             onClick={() => onAction("stop")}
           >
-            {busy === "stop"
+            <Icon name="stop" /> {busy === "stop"
               ? TEXT.processes.actions.stopping
               : TEXT.processes.actions.stop}
           </Button>
@@ -59,7 +60,7 @@ export default function ProcessActionDialog({
             disabled={!!busy}
             onClick={() => onAction("kill")}
           >
-            {busy === "kill"
+            <Icon name="kill" /> {busy === "kill"
               ? TEXT.processes.actions.killing
               : TEXT.processes.actions.kill}
           </Button>

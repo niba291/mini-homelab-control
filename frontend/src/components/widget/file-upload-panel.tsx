@@ -52,7 +52,7 @@ export default function FileUploadPanel({
               className="text-xs"
               onClick={onClearFinished}
             >
-              {TEXT.message.clearUploads}
+              <Icon name="clear" /> {TEXT.message.clearUploads}
             </Button>
           </div>
           {preparingDrop && jobs.length === 0 && (

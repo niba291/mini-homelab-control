@@ -33,7 +33,7 @@ export default function FileSelectionBar({
           <Icon name="delete" /> {TEXT.button.delete}
         </Button>
         <Button variant="ghost" size="xs" onClick={onClear}>
-          {TEXT.common.cancel}
+          <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
         </Button>
       </div>
     </div>

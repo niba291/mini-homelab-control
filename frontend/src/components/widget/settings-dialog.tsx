@@ -88,10 +88,10 @@ export default function SettingsDialog() {
       actions={
         <>
           <Button variant="ghost" size="sm" onClick={resetSettings}>
-            {TEXT.settings.reset}
+            <Icon name="reset" /> {TEXT.settings.reset}
           </Button>
           <Button variant="secondary" size="sm" onClick={closeSettings}>
-            {TEXT.common.close}
+            <Icon name="close" className="rotate-45" /> {TEXT.common.close}
           </Button>
         </>
       }

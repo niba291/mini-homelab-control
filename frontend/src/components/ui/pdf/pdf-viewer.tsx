@@ -5,6 +5,7 @@ import { Document, Page } from "react-pdf";
 import { TEXT } from "@/config/texts";
 import { cn } from "@/utils/cn";
 import { Button } from "@/components/ui/buttons";
+import Icon from "@/components/ui/icon";
 import { useSwipeNavigation } from "@/hooks/use-swipe-navigation";
 import { useSettings } from "@/hooks/use-settings";
 import PdfThumbnailList from "@/components/ui/pdf/pdf-thumbnail";
@@ -497,7 +498,7 @@ export default function PdfViewer({
               className="text-white hover:text-white/80"
               onClick={() => setReloadToken((value) => value + 1)}
             >
-              {TEXT.common.retry}
+              <Icon name="refresh" /> {TEXT.common.retry}
             </Button>
           </div>
         }
@@ -568,7 +569,7 @@ export default function PdfViewer({
                         setPageRetry((value) => value + 1);
                       }}
                     >
-                      {TEXT.common.retry}
+                      <Icon name="refresh" /> {TEXT.common.retry}
                     </Button>
                   </div>
                 ) : !pageReady ? (

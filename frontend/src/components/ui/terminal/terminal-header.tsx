@@ -58,7 +58,7 @@ export default function TerminalHeader({
           size="xs"
           className="text-xs"
         >
-          {TEXT.terminal.clear}
+          <Icon name="clear" /> {TEXT.terminal.clear}
         </Button>
         <Button
           onClick={onStop}
@@ -67,7 +67,7 @@ export default function TerminalHeader({
           size="xs"
           className="text-xs font-medium"
         >
-          {TEXT.terminal.stop}
+          <Icon name="stop" /> {TEXT.terminal.stop}
         </Button>
       </div>
     </div>
