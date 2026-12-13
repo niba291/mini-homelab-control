@@ -1,0 +1,71 @@
+info:
+  name: WEBSOCKET
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{HOST}}/api/terminal/ws?cwd=/&cols=80&rows=24"
+  params:
+    - name: cwd
+      value: /
+      type: query
+    - name: cols
+      value: "80"
+      type: query
+    - name: rows
+      value: "24"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |
+  ## WebSocket interactivo (PTY)
+
+  `GET /api/terminal/ws` hace un upgrade a WebSocket y lanza un shell real dentro
+  de un pseudo-terminal. No es una petición HTTP normal: el cliente debe enviar
+  `Connection: Upgrade` y `Upgrade: websocket`.
+
+  ## Query
+
+  - `cwd`: ruta visible dentro de `POCKET_ROOT`. Default: la raíz. Se canonicaliza
+    y se rechaza si queda fuera del root (`403`) o no existe (`404`).
+  - `cols`: columnas iniciales, 2-500. Default 80.
+  - `rows`: filas iniciales, 2-200. Default 24.
+  - No se aceptan credenciales; la app no tiene autenticación propia.
+
+  ## Protocolo
+
+  - Servidor -> cliente, binario: bytes crudos del PTY (UTF-8, incluye ANSI).
+  - Servidor -> cliente, texto: `{"type":"exit","code":0,"signal":null}` cuando
+    termina el shell. Después se envía un frame de cierre.
+  - Cliente -> servidor, binario: bytes crudos de entrada (teclas, pegados).
+  - Cliente -> servidor, texto: `{"type":"resize","cols":100,"rows":30}` para
+    redimensionar el PTY. También se acepta `{"type":"ping"}`.
+
+  ## Comportamiento
+
+  - Shell: `POCKET_SHELL`, luego `$SHELL`, luego `/bin/bash`, `/bin/sh` o
+    `/system/bin/sh`. Se exportan `TERM=xterm-256color`, `COLORTERM=truecolor`
+    y `POCKET_TERMINAL=1`.
+  - Al cerrar la conexión se mata el proceso y su grupo de procesos.
+  - Límite de sesiones concurrentes con `POCKET_TERMINAL_SESSIONS` (1-16,
+    default 4). Si está lleno responde `503`.
+  - El `Origin` debe coincidir con el host de la petición, ser `localhost` o
+    estar listado en `POCKET_TERMINAL_ORIGINS` (lista separada por comas). Si no,
+    responde `403` para evitar que un sitio externo abra un shell desde el
+    navegador.
+
+  ## Frontend
+
+  El cliente usa `@xterm/xterm` y `@xterm/addon-fit`. Por defecto se conecta a
+  `ws(s)://<host-actual>:8080/api/terminal/ws`; se puede cambiar con
+  `NEXT_PUBLIC_TERMINAL_WS_URL` (URL completa, por ejemplo
+  `wss://pocket.example.com`). El backend debe ser accesible directamente: los
+  rewrites de Next no hacen upgrade de WebSocket.
