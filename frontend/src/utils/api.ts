@@ -62,25 +62,6 @@ export interface UploadProgress {
   percent: number;
 }
 
-export interface DockerContainer {
-  id: string;
-  name: string;
-  image: string;
-  state: string;
-  status: string;
-  ports: string;
-  created_at: string;
-}
-
-export interface DockerContainersResponse {
-  containers: DockerContainer[];
-}
-
-export interface DockerContainerLogsResponse {
-  container: string;
-  logs: string;
-}
-
 export interface ProcessInfo {
   pid: number;
   ppid: number;
@@ -315,74 +296,6 @@ export async function downloadFile(
   URL.revokeObjectURL(blobUrl);
 }
 
-export async function listDockerContainers(): Promise<DockerContainersResponse> {
-  return requestJson<DockerContainersResponse>(`/api/docker/containers`, {
-    cache: "no-store",
-  });
-}
-
-async function dockerAction(
-  id: string,
-  action: "start" | "stop" | "restart"
-): Promise<void> {
-  const url = new URL(
-    `/api/docker/containers/${encodeURIComponent(id)}/${action}`,
-    window.location.origin
-  );
-  await requestJson(url, { method: "POST" });
-}
-
-export async function startDockerContainer(id: string): Promise<void> {
-  await dockerAction(id, "start");
-}
-
-export async function stopDockerContainer(id: string): Promise<void> {
-  await dockerAction(id, "stop");
-}
-
-export async function restartDockerContainer(id: string): Promise<void> {
-  await dockerAction(id, "restart");
-}
-
-export async function removeDockerContainer(
-  id: string,
-  force = false
-): Promise<void> {
-  const url = new URL(
-    `/api/docker/containers/${encodeURIComponent(id)}`,
-    window.location.origin
-  );
-  if (force) url.searchParams.set("force", "true");
-
-  await requestJson(url, { method: "DELETE" });
-}
-
-export async function getDockerContainerLogs(
-  id: string,
-  tail = 200
-): Promise<DockerContainerLogsResponse> {
-  const url = new URL(
-    `/api/docker/containers/${encodeURIComponent(id)}/logs`,
-    window.location.origin
-  );
-  url.searchParams.set("tail", String(tail));
-
-  return requestJson<DockerContainerLogsResponse>(url, { cache: "no-store" });
-}
-
-export async function createDockerCompose(input: {
-  compose_file?: string;
-  service?: string;
-}): Promise<void> {
-  const url = new URL(
-    `/api/docker/compose/up`,
-    window.location.origin
-  );
-  await requestJson<void>(url, {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
 export interface CronTask {
   name: string;
   schedule: string;

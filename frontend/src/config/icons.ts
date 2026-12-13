@@ -76,7 +76,6 @@ export type PackIconName = keyof typeof ICON_PATHS;
 
 export const ICONS = {
   home: "home-rounded",
-  docker: "all-inbox",
   processes: "format-list-bulleted-rounded",
   terminal: "terminal",
   cron: "calendar-clock",

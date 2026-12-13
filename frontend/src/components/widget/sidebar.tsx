@@ -88,17 +88,6 @@ export default function Sidebar({
         <ListItem
           size="lg"
           pill
-          active={view === "docker"}
-          activeVariant="neutral"
-          leading={<span className="text-base leading-none"><Icon name="docker" /></span>}
-          onClick={() => onOpenView("docker")}
-        >
-          {TEXT.docker.title}
-        </ListItem>
-
-        <ListItem
-          size="lg"
-          pill
           active={view === "processes"}
           activeVariant="neutral"
           leading={<span className="text-base leading-none"><Icon name="processes" /></span>}

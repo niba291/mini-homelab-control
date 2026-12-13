@@ -1,1 +1,1 @@
-export type MainView = "files" | "docker" | "cron" | "processes";
+export type MainView = "files" | "cron" | "processes";
