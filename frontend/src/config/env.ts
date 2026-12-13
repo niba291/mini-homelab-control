@@ -83,6 +83,19 @@ export const ENV = {
   ),
   viewerMaxWidth: readText(process.env.NEXT_PUBLIC_VIEWER_MAX_WIDTH, "56rem"),
   viewerMaxHeight: readText(process.env.NEXT_PUBLIC_VIEWER_MAX_HEIGHT, "85vh"),
+  terminalWsUrl: readUrl(process.env.NEXT_PUBLIC_TERMINAL_WS_URL, ""),
+  terminalFontSize: readInteger(
+    process.env.NEXT_PUBLIC_TERMINAL_FONT_SIZE,
+    13,
+    8,
+    24
+  ),
+  terminalScrollback: readInteger(
+    process.env.NEXT_PUBLIC_TERMINAL_SCROLLBACK,
+    2000,
+    100,
+    10000
+  ),
   storagePrefix: readStoragePrefix(process.env.NEXT_PUBLIC_STORAGE_PREFIX),
   terminalOpen: readBoolean(process.env.NEXT_PUBLIC_TERMINAL_OPEN, false),
   terminalHeight: readText(process.env.NEXT_PUBLIC_TERMINAL_HEIGHT, "38vh"),

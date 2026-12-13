@@ -42,6 +42,9 @@ The backend reads these environment variables:
 | `POCKET_THUMB_RETRY_TTL_SECS` | `60` | 1-3600 |
 | `POCKET_THUMB_TMP_TTL_SECS` | `300` | 1-86400 |
 | `POCKET_THUMB_PRUNE_INTERVAL_SECS` | `600` | 1-86400 |
+| `POCKET_TERMINAL_SESSIONS` | `4` | 1-16 |
+| `POCKET_TERMINAL_ORIGINS` | — | lista separada por comas |
+| `POCKET_SHELL` | `$SHELL` | ruta o nombre del shell |
 
 Thumbnail cache pruning is FIFO by file creation time (the `.jpg` mtime): when the cache exceeds `POCKET_THUMB_CACHE_MB`, the oldest entries are deleted first. A cache hit does not refresh the entry. The cache is pruned at startup and then every `POCKET_THUMB_PRUNE_INTERVAL_SECS` seconds.
 
@@ -50,6 +53,20 @@ Generation failures are cached by type: deterministic failures (for example a co
 Images and videos are never upscaled: when the source is narrower than `POCKET_THUMB_WIDTH`, the original width is kept. PDF pages are rendered to exactly `POCKET_THUMB_WIDTH` pixels wide, so small pages are upscaled. Conditional requests accept strong and weak validators, comma-separated lists, and `*` in `If-None-Match`.
 
 Thumbnail and download endpoints canonicalize the requested path and refuse files outside `POCKET_ROOT`, including symlinks that point outside it. The web client appends `v=<modified>-<size>` to thumbnail URLs so an edited file bypasses the browser cache immediately.
+
+### Interactive terminal (PTY)
+
+The terminal has two modes: the existing one-shot command runner and an interactive shell backed by a real pseudo-terminal. The interactive mode uses `@xterm/xterm` and connects directly to `GET /api/terminal/ws`, because Next.js rewrites do not upgrade WebSocket connections.
+
+By default the browser uses `ws://<current-host>:8080/api/terminal/ws` (or `wss://` when the page is served over HTTPS). Set `NEXT_PUBLIC_TERMINAL_WS_URL` to a full URL to point it somewhere else:
+
+```bash
+NEXT_PUBLIC_TERMINAL_WS_URL=ws://192.168.1.71:8080 npm run build
+```
+
+The backend must be reachable on the WebSocket port. The endpoint validates `cwd` inside `POCKET_ROOT`, limits concurrent sessions with `POCKET_TERMINAL_SESSIONS`, and only accepts browser origins that match the request host, `localhost`, or `POCKET_TERMINAL_ORIGINS`. A full protocol description is in `docs/api/TERMINAL/WEBSOCKET.yml`.
+
+Like the rest of the API, the terminal has no authentication. Keep it on a trusted LAN or Tailscale network, or put it behind an authenticating reverse proxy.
 
 ## Development
 

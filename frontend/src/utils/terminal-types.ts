@@ -25,3 +25,5 @@ export interface DirEntry {
   name: string;
   isDir: boolean;
 }
+
+export type TerminalMode = "commands" | "interactive";
