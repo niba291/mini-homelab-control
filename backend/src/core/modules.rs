@@ -23,12 +23,6 @@ pub fn registered_modules() -> Vec<ModuleInfo> {
             enabled: true,
         },
         ModuleInfo {
-            id: "docker",
-            name: "Docker Containers",
-            description: "Manage Docker containers",
-            enabled: true,
-        },
-        ModuleInfo {
             id: "cron",
             name: "Cron Tasks",
             description: "Manage scheduled tasks",
