@@ -41,11 +41,8 @@ export default function FileSortHeader({
       >
         {label}
         {isActive && (
-          <span aria-hidden="true">
-            <Icon
-              name="sort"
-              className={direction === "asc" ? "rotate-90" : "-rotate-90"}
-            />
+          <span aria-hidden="true" className="inline-flex items-center">
+            <Icon name={direction === "asc" ? "sortAsc" : "sortDesc"} />
           </span>
         )}
       </Button>

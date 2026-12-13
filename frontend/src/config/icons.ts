@@ -16,6 +16,12 @@ export const ICON_PATHS = {
     "m10.6 14.092l-2.496-2.496q-.14-.14-.344-.15t-.364.15t-.16.354t.16.354l2.639 2.638q.242.243.565.243t.566-.243l5.476-5.476q.14-.141.15-.345t-.15-.363t-.353-.16t-.355.16zM5.616 20q-.691 0-1.153-.462T4 18.384V5.616q0-.691.463-1.153T5.616 4h12.769q.69 0 1.153.463T20 5.616v12.769q0 .69-.462 1.153T18.384 20z",
   "check-circle":
     "m10.562 15.908l6.396-6.396l-.708-.708l-5.688 5.688l-2.85-2.85l-.708.708zM12.003 21q-1.866 0-3.51-.708q-1.643-.709-2.859-1.924t-1.925-2.856T3 12.003t.709-3.51Q4.417 6.85 5.63 5.634t2.857-1.925T11.997 3t3.51.709q1.643.708 2.859 1.922t1.925 2.857t.709 3.509t-.708 3.51t-1.924 2.859t-2.856 1.925t-3.509.709",
+  "chevron-down":
+    "M21.308 7.878L12 17.186L2.692 7.878L3.756 6.814L12 15.059L20.244 6.814z",
+  "chevron-left":
+    "M16.122 21.308L6.814 12L16.122 2.692L17.186 3.756L8.941 12L17.186 20.244z",
+  "chevron-up":
+    "M2.692 16.122L12 6.814L21.308 16.122L20.244 17.186L12 8.941L3.756 17.186z",
   "code-blocks":
     "m9.6 14.908l.708-.714L8.114 12l2.174-2.175l-.707-.713L6.692 12zm4.8 0L17.308 12L14.4 9.092l-.708.714L15.887 12l-2.195 2.194zM5.616 20q-.691 0-1.153-.462T4 18.384V5.616q0-.691.463-1.153T5.616 4h12.769q.69 0 1.153.463T20 5.616v12.769q0 .69-.462 1.153T18.384 20z",
   computer:
@@ -123,7 +129,7 @@ export const ICONS = {
   open: "open-in-browser",
   play: "play-arrow-rounded",
   fullscreen: "fullscreen-rounded",
-  previous: "arrow-back-ios",
+  previous: "chevron-left",
   next: "arrow-forward-ios",
   use: "arrow-forward-ios",
   cut: "content-cut-rounded",
@@ -137,7 +143,8 @@ export const ICONS = {
   themeSystem: "smart-display",
   themeLight: "wb-sunny",
   themeDark: "dark-mode",
-  sort: "arrow-back-ios",
+  sortAsc: "chevron-up",
+  sortDesc: "chevron-down",
 } as const satisfies Record<string, PackIconName>;
 
 export type IconName = keyof typeof ICONS;
