@@ -6,12 +6,7 @@ export type ShortcutId =
   | "media:fullscreen"
   | "video:rewind"
   | "video:forward"
-  | "terminal:historyUp"
-  | "terminal:historyDown"
-  | "terminal:clear"
-  | "terminal:stop"
   | "terminal:save"
-  | "terminal:autocomplete"
   | "close";
 
 export interface ShortcutDefinition {
@@ -30,24 +25,7 @@ export const SHORTCUTS: ShortcutDefinition[] = [
   },
   { id: "video:rewind", label: "Retroceder 5 s", defaultKey: "j" },
   { id: "video:forward", label: "Avanzar 5 s", defaultKey: "l" },
-  {
-    id: "terminal:historyUp",
-    label: "Historial anterior",
-    defaultKey: "ArrowUp",
-  },
-  {
-    id: "terminal:historyDown",
-    label: "Historial siguiente",
-    defaultKey: "ArrowDown",
-  },
-  { id: "terminal:clear", label: "Limpiar terminal", defaultKey: "Ctrl+L" },
-  { id: "terminal:stop", label: "Detener comando", defaultKey: "Ctrl+C" },
   { id: "terminal:save", label: "Guardar comando", defaultKey: "Ctrl+S" },
-  {
-    id: "terminal:autocomplete",
-    label: "Autocompletar comando",
-    defaultKey: "Tab",
-  },
   { id: "close", label: "Cerrar", defaultKey: "Escape" },
 ];
 

@@ -54,9 +54,9 @@ Images and videos are never upscaled: when the source is narrower than `POCKET_T
 
 Thumbnail and download endpoints canonicalize the requested path and refuse files outside `POCKET_ROOT`, including symlinks that point outside it. The web client appends `v=<modified>-<size>` to thumbnail URLs so an edited file bypasses the browser cache immediately.
 
-### Interactive terminal (PTY)
+### Terminal (PTY)
 
-The terminal has two modes: the existing one-shot command runner and an interactive shell backed by a real pseudo-terminal. The interactive mode uses `@xterm/xterm` and connects directly to `GET /api/terminal/ws`, because Next.js rewrites do not upgrade WebSocket connections.
+The terminal is a single interactive shell backed by a real pseudo-terminal, rendered with `@xterm/xterm`. It connects directly to `GET /api/terminal/ws`, because Next.js rewrites do not upgrade WebSocket connections. The saved-commands panel (★) still works: running an entry writes it into the shell, and using it fills the shell prompt without pressing Enter. Command history and completion come from the shell itself.
 
 By default the browser uses `ws://<current-host>:8080/api/terminal/ws` (or `wss://` when the page is served over HTTPS). Set `NEXT_PUBLIC_TERMINAL_WS_URL` to a full URL to point it somewhere else:
 

@@ -1,9 +1,10 @@
 "use client";
 
 import "@xterm/xterm/css/xterm.css";
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import { TEXT } from "@/config/texts";
 import {
+  InteractiveTerminalHandle,
   InteractiveTerminalStatus,
   useInteractiveTerminal,
 } from "@/hooks/use-interactive-terminal";
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/buttons";
 interface TerminalInteractiveProps {
   cwd?: string;
   active: boolean;
+  apiRef?: RefObject<InteractiveTerminalHandle | null>;
   onStatusChange?: (status: InteractiveTerminalStatus) => void;
 }
 
@@ -42,14 +44,40 @@ function statusText(status: InteractiveTerminalStatus, message: string | null) {
 export default function TerminalInteractive({
   cwd,
   active,
+  apiRef,
   onStatusChange,
 }: TerminalInteractiveProps) {
-  const { containerRef, status, message, reconnect, sendKey, focus } =
-    useInteractiveTerminal({ cwd, active });
+  const {
+    containerRef,
+    status,
+    message,
+    reconnect,
+    runCommand,
+    interrupt,
+    clearScreen,
+    getSelection,
+    sendKey,
+    focus,
+  } = useInteractiveTerminal({ cwd, active });
 
   useEffect(() => {
     onStatusChange?.(status);
   }, [onStatusChange, status]);
+
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = {
+      runCommand,
+      interrupt,
+      clearScreen,
+      getSelection,
+      focus,
+      reconnect,
+    };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, runCommand, interrupt, clearScreen, getSelection, focus, reconnect]);
 
   return (
     <div className="flex flex-1 min-h-0 flex-col bg-terminal-bg">

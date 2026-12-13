@@ -77,10 +77,6 @@ export const ENV = {
   ),
   appVersion: readText(process.env.NEXT_PUBLIC_APP_VERSION, "0.1"),
   locale: readText(process.env.NEXT_PUBLIC_LOCALE, "es"),
-  terminalPrompt: readText(
-    process.env.NEXT_PUBLIC_TERMINAL_PROMPT,
-    "user@mini-control:~$"
-  ),
   viewerMaxWidth: readText(process.env.NEXT_PUBLIC_VIEWER_MAX_WIDTH, "56rem"),
   viewerMaxHeight: readText(process.env.NEXT_PUBLIC_VIEWER_MAX_HEIGHT, "85vh"),
   terminalWsUrl: readUrl(process.env.NEXT_PUBLIC_TERMINAL_WS_URL, ""),
@@ -99,54 +95,6 @@ export const ENV = {
   storagePrefix: readStoragePrefix(process.env.NEXT_PUBLIC_STORAGE_PREFIX),
   terminalOpen: readBoolean(process.env.NEXT_PUBLIC_TERMINAL_OPEN, false),
   terminalHeight: readText(process.env.NEXT_PUBLIC_TERMINAL_HEIGHT, "38vh"),
-  terminalHistoryLimit: readInteger(
-    process.env.NEXT_PUBLIC_TERMINAL_HISTORY_LIMIT,
-    100,
-    1,
-    5000
-  ),
-  terminalLogLines: readInteger(
-    process.env.NEXT_PUBLIC_TERMINAL_LOG_LINES,
-    200,
-    1,
-    10000
-  ),
-  terminalFinalLogLines: readInteger(
-    process.env.NEXT_PUBLIC_TERMINAL_FINAL_LOG_LINES,
-    500,
-    1,
-    10000
-  ),
-  terminalMaxReconnects: readInteger(
-    process.env.NEXT_PUBLIC_TERMINAL_MAX_RECONNECTS,
-    3,
-    0,
-    20
-  ),
-  terminalReconnectDelay: readInteger(
-    process.env.NEXT_PUBLIC_TERMINAL_RECONNECT_DELAY,
-    300,
-    0,
-    60000
-  ),
-  autocompleteDelay: readInteger(
-    process.env.NEXT_PUBLIC_AUTOCOMPLETE_DELAY,
-    150,
-    0,
-    5000
-  ),
-  maxSuggestions: readInteger(
-    process.env.NEXT_PUBLIC_MAX_SUGGESTIONS,
-    8,
-    1,
-    50
-  ),
-  historySuggestions: readInteger(
-    process.env.NEXT_PUBLIC_HISTORY_SUGGESTIONS,
-    4,
-    1,
-    50
-  ),
   showHidden: readBoolean(process.env.NEXT_PUBLIC_SHOW_HIDDEN, false),
   typeFilter: readTypeFilter(process.env.NEXT_PUBLIC_TYPE_FILTER, "all"),
 };

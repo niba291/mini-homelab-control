@@ -17,6 +17,15 @@ export type InteractiveTerminalStatus =
   | "closed"
   | "error";
 
+export interface InteractiveTerminalHandle {
+  runCommand: (command: string, submit?: boolean) => void;
+  interrupt: () => void;
+  clearScreen: () => void;
+  getSelection: () => string;
+  focus: () => void;
+  reconnect: () => void;
+}
+
 interface UseInteractiveTerminalOptions {
   cwd?: string;
   active: boolean;
@@ -91,16 +100,49 @@ export function useInteractiveTerminal({
     connectRef.current();
   }, []);
 
-  const sendKey = useCallback((data: string) => {
+  const sendInput = useCallback((data: string) => {
     const socket = socketRef.current;
     const encoder = encoderRef.current;
 
-    if (socket && encoder && socket.readyState === WebSocket.OPEN) {
-      socket.send(encoder.encode(data));
+    if (!socket || !encoder || socket.readyState !== WebSocket.OPEN) {
+      return false;
     }
 
-    terminalRef.current?.focus();
+    socket.send(encoder.encode(data));
+    return true;
   }, []);
+
+  const runCommand = useCallback(
+    (command: string, submit = true) => {
+      sendInput(submit ? `${command}\r` : command);
+      terminalRef.current?.focus();
+    },
+    [sendInput]
+  );
+
+  const interrupt = useCallback(() => {
+    sendInput("\x03");
+    terminalRef.current?.focus();
+  }, [sendInput]);
+
+  const clearScreen = useCallback(() => {
+    terminalRef.current?.clear();
+    sendInput("\x0c");
+    terminalRef.current?.focus();
+  }, [sendInput]);
+
+  const getSelection = useCallback(
+    () => terminalRef.current?.getSelection() ?? "",
+    []
+  );
+
+  const sendKey = useCallback(
+    (data: string) => {
+      sendInput(data);
+      terminalRef.current?.focus();
+    },
+    [sendInput]
+  );
 
   useEffect(() => {
     activeRef.current = active;
@@ -263,6 +305,10 @@ export function useInteractiveTerminal({
     status,
     message,
     reconnect,
+    runCommand,
+    interrupt,
+    clearScreen,
+    getSelection,
     sendKey,
     focus,
   };

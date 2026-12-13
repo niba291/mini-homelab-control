@@ -2,7 +2,6 @@
 
 import { TEXT } from "@/config/texts";
 import { SavedCommand } from "@/utils/saved-commands";
-import { ServiceRecord } from "@/utils/terminal";
 import { savedCommandText } from "@/utils/terminal-format";
 import { Button } from "@/components/ui/buttons";
 import { EmptyState } from "@/components/ui/feedback";
@@ -18,7 +17,6 @@ interface TerminalCommandPanelProps {
   savedCommands: SavedCommand[];
   filteredSaved: SavedCommand[];
   deleteId: string | null;
-  activeService: ServiceRecord | null;
   onSaveCurrent: () => void;
   onRunSaved: (item: SavedCommand) => void;
   onUseSaved: (item: SavedCommand) => void;
@@ -36,7 +34,6 @@ export default function TerminalCommandPanel({
   savedCommands,
   filteredSaved,
   deleteId,
-  activeService,
   onSaveCurrent,
   onRunSaved,
   onUseSaved,
@@ -163,7 +160,6 @@ export default function TerminalCommandPanel({
                           title={TEXT.terminal.run}
                           aria-label={TEXT.terminal.run}
                           onClick={() => onRunSaved(item)}
-                          disabled={!!activeService}
                         >
                           ▶
                         </Button>

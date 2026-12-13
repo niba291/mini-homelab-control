@@ -3,18 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { TEXT } from "@/config/texts";
-import { useTerminalHistory } from "@/hooks/use-terminal-history";
-import { useTerminalSession } from "@/hooks/use-terminal-session";
-import { useTerminalSuggestions } from "@/hooks/use-terminal-suggestions";
 import { useSavedCommands } from "@/hooks/use-saved-commands";
 import { useSettings } from "@/hooks/use-settings";
 import { matchesShortcut } from "@/config/shortcuts";
-import type { TerminalMode } from "@/utils/terminal-types";
-import type { InteractiveTerminalStatus } from "@/hooks/use-interactive-terminal";
+import type {
+  InteractiveTerminalHandle,
+  InteractiveTerminalStatus,
+} from "@/hooks/use-interactive-terminal";
 import TerminalHeader from "@/components/ui/terminal/terminal-header";
 import TerminalCommandPanel from "@/components/ui/terminal/terminal-command-panel";
-import TerminalOutput from "@/components/ui/terminal/terminal-output";
-import TerminalInput from "@/components/ui/terminal/terminal-input";
 import TerminalSaveDialog from "@/components/ui/terminal/terminal-save-dialog";
 import TerminalParametersDialog from "@/components/ui/terminal/terminal-parameters-dialog";
 
@@ -35,313 +32,124 @@ interface TerminalProps {
 }
 
 export default function Terminal({ cwd }: TerminalProps) {
-  const [input, setInput] = useState("");
-  const [atBottom, setAtBottom] = useState(true);
   const [commandsOpen, setCommandsOpen] = useState(false);
-  const [mode, setMode] = useState<TerminalMode>("commands");
-  const [interactiveStarted, setInteractiveStarted] = useState(false);
   const [interactiveStatus, setInteractiveStatus] =
     useState<InteractiveTerminalStatus>("connecting");
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const afterStartRef = useRef<(command: string) => void>(() => {});
-  const afterClearRef = useRef<() => void>(() => {});
+  const interactiveRef = useRef<InteractiveTerminalHandle | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const saveCurrentRef = useRef<() => void>(() => {});
 
-  const history = useTerminalHistory();
   const { settings, shortcuts } = useSettings();
   const closeCombo = shortcuts["close"] ?? "Escape";
-  const historyUpCombo = shortcuts["terminal:historyUp"] ?? "ArrowUp";
-  const historyDownCombo = shortcuts["terminal:historyDown"] ?? "ArrowDown";
   const saveCombo = shortcuts["terminal:save"] ?? "Ctrl+S";
-  const clearCombo = shortcuts["terminal:clear"] ?? "Ctrl+L";
-  const stopCombo = shortcuts["terminal:stop"] ?? "Ctrl+C";
-  const autocompleteCombo = shortcuts["terminal:autocomplete"] ?? "Tab";
-
-  const session = useTerminalSession({
-    cwd,
-    onCommandStart: (command) => afterStartRef.current(command),
-    onCleared: () => afterClearRef.current(),
-  });
 
   const saved = useSavedCommands({
-    isRunning: !!session.activeService,
-    runCommand: session.runCommand,
-    fillInput: (value) => {
-      setInput(value);
+    runCommand: (command) => {
+      interactiveRef.current?.runCommand(command);
       setCommandsOpen(false);
-      setShowSuggestions(false);
-      history.resetHistoryIndex();
-      inputRef.current?.focus();
     },
-    reportError: session.reportError,
+    fillInput: (value) => {
+      interactiveRef.current?.runCommand(value, false);
+      setCommandsOpen(false);
+    },
     onSaved: () => setCommandsOpen(true),
   });
 
-  const {
-    suggestions,
-    suggestionsVisible,
-    setShowSuggestions,
-    suggestIndex,
-    setSuggestIndex,
-    acceptSuggestion,
-  } = useTerminalSuggestions({
-    input,
-    history: history.history,
-    savedCommands: saved.savedCommands,
-    activeService: session.activeService,
-    sessionCwd: session.sessionCwd,
-    setInput,
-    onUseSaved: saved.handleUseSaved,
-    focusInput: () => inputRef.current?.focus(),
-    resetHistoryIndex: history.resetHistoryIndex,
-  });
+  const { openSaveDialog } = saved;
+
+  const saveCurrent = useCallback(() => {
+    openSaveDialog(interactiveRef.current?.getSelection() ?? "");
+  }, [openSaveDialog]);
 
   useEffect(() => {
-    afterStartRef.current = (command) => {
-      history.pushHistory(command);
-      setInput("");
-      setCommandsOpen(false);
-      setShowSuggestions(false);
-      history.resetHistoryIndex();
+    saveCurrentRef.current = saveCurrent;
+  }, [saveCurrent]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[role='dialog']")) return;
+
+      const root = rootRef.current;
+      const focused = document.activeElement;
+      if (!root || !focused || !root.contains(focused)) return;
+
+      if (settings.terminalShortcuts && matchesShortcut(event, saveCombo)) {
+        event.preventDefault();
+        event.stopPropagation();
+        saveCurrentRef.current();
+        return;
+      }
+
+      if (event.key === closeCombo && commandsOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+        setCommandsOpen(false);
+      }
     };
-    afterClearRef.current = () => {
-      setAtBottom(true);
-      inputRef.current?.focus();
-    };
-  });
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [closeCombo, commandsOpen, saveCombo, settings.terminalShortcuts]);
 
-  useEffect(() => {
-    if (mode === "commands") inputRef.current?.focus();
-  }, [mode]);
-
-  const handleModeChange = useCallback((next: TerminalMode) => {
-    if (next === "interactive") setInteractiveStarted(true);
-    setMode(next);
-  }, []);
-
-  useEffect(() => {
-    if (!atBottom) return;
-    const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [session.commands, atBottom]);
-
-  const handleScroll = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setAtBottom(distance < 40);
-  };
-
-  const scrollToBottom = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-    setAtBottom(true);
-  };
-
-  const handleInputChange = (value: string) => {
-    setInput(value);
-    history.resetHistoryIndex();
-    setShowSuggestions(true);
-    setSuggestIndex(0);
-  };
-
-  const handleKeyDown = async (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (suggestionsVisible) {
-      if (event.key === historyDownCombo) {
-        event.preventDefault();
-        setSuggestIndex((index) => (index + 1) % suggestions.length);
-        return;
-      }
-      if (event.key === historyUpCombo) {
-        event.preventDefault();
-        setSuggestIndex(
-          (index) => (index - 1 + suggestions.length) % suggestions.length
-        );
-        return;
-      }
-      if (event.key === autocompleteCombo) {
-        event.preventDefault();
-        acceptSuggestion(suggestions[suggestIndex] ?? suggestions[0]);
-        return;
-      }
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setShowSuggestions(false);
-        return;
-      }
-    }
-
-    if (event.key === closeCombo && commandsOpen) {
-      event.preventDefault();
-      setCommandsOpen(false);
-      return;
-    }
-
-    if (
-      settings.terminalShortcuts &&
-      matchesShortcut(event, saveCombo)
-    ) {
-      event.preventDefault();
-      saved.openSaveDialog(input);
-      return;
-    }
-
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const command = input.trim();
-      if (!command) return;
-      if (session.activeService) {
-        session.reportError(
-          "Hay un comando en ejecución. Espera a que termine o pulsa Ctrl+C."
-        );
-        return;
-      }
-      await session.runCommand(command);
-      return;
-    }
-
-    if (event.key === historyUpCombo) {
-      event.preventDefault();
-      const value = history.recall("up");
-      if (value !== null) setInput(value);
-      return;
-    }
-
-    if (event.key === historyDownCombo) {
-      event.preventDefault();
-      const value = history.recall("down");
-      if (value !== null) setInput(value);
-      return;
-    }
-
-    if (
-      settings.terminalShortcuts &&
-      matchesShortcut(event, clearCombo)
-    ) {
-      event.preventDefault();
-      session.clear();
-      return;
-    }
-
-    if (
-      settings.terminalShortcuts &&
-      matchesShortcut(event, stopCombo)
-    ) {
-      if (session.activeService) {
-        event.preventDefault();
-        await session.stop();
-      }
-    }
-  };
+  const displayCwd = cwd
+    ? cwd.startsWith("/")
+      ? cwd
+      : `/${cwd}`
+    : "/";
 
   return (
     <div
+      ref={rootRef}
       className="relative flex flex-col h-full min-h-0 bg-terminal-bg overflow-hidden"
       onClick={(event) => {
-        if (mode !== "commands") return;
-        if (!window.getSelection()?.toString()) {
-          const target = event.target as HTMLElement;
-          if (
-            target.closest(
-              "button, input, textarea, select, [contenteditable='true'], [role='dialog']"
-            )
-          ) {
-            return;
-          }
-          inputRef.current?.focus();
+        if (window.getSelection()?.toString()) return;
+        const target = event.target as HTMLElement;
+        if (
+          target.closest(
+            "button, input, textarea, select, [contenteditable='true'], [role='dialog']"
+          )
+        ) {
+          return;
         }
+        interactiveRef.current?.focus();
       }}
     >
       <TerminalHeader
-        displayCwd={session.displayCwd}
-        mode={mode}
-        interactiveOnline={interactiveStatus === "connected"}
-        activeService={session.activeService}
-        error={session.error}
+        displayCwd={displayCwd}
+        online={interactiveStatus === "connected"}
         commandsOpen={commandsOpen}
-        canClear={session.commands.length > 0}
-        onModeChange={handleModeChange}
         onToggleCommands={() => setCommandsOpen((value) => !value)}
-        onClear={session.clear}
-        onStop={session.stop}
+        onClear={() => interactiveRef.current?.clearScreen()}
+        onStop={() => interactiveRef.current?.interrupt()}
       />
 
-      <div
-        className={
-          mode === "commands"
-            ? "flex flex-1 min-h-0 flex-col"
-            : "hidden"
-        }
-      >
-        <TerminalCommandPanel
-          open={commandsOpen}
-          onClose={() => setCommandsOpen(false)}
-          savedSearch={saved.savedSearch}
-          onSavedSearchChange={saved.setSavedSearch}
-          savedCommands={saved.savedCommands}
-          filteredSaved={saved.filteredSaved}
-          deleteId={saved.deleteId}
-          activeService={session.activeService}
-          onSaveCurrent={() => saved.openSaveDialog(input)}
-          onRunSaved={saved.handleRunSaved}
-          onUseSaved={saved.handleUseSaved}
-          onEditSaved={(item) => saved.openSaveDialog(item.command, item)}
-          onRequestDelete={saved.setDeleteId}
-          onCancelDelete={() => saved.setDeleteId(null)}
-          onDeleteSaved={saved.handleDeleteSaved}
-        />
-
-        <TerminalOutput
-          commands={session.commands}
-          scrollRef={scrollRef}
-          atBottom={atBottom}
-          onScroll={handleScroll}
-          onScrollToBottom={scrollToBottom}
-        />
-
-        <TerminalInput
-          input={input}
-          inputRef={inputRef}
-          disabled={!!session.activeService}
-          placeholder={
-            session.activeService
-              ? TEXT.terminal.commandRunningPlaceholder
-              : TEXT.terminal.commandPlaceholder
-          }
-          onChange={handleInputChange}
-          onKeyDown={handleKeyDown}
-          onBlur={() => {
-            window.setTimeout(() => setShowSuggestions(false), 120);
-          }}
-          suggestions={suggestions}
-          suggestionsVisible={suggestionsVisible}
-          suggestIndex={suggestIndex}
-          onSuggestIndexChange={setSuggestIndex}
-          onAcceptSuggestion={acceptSuggestion}
+      <div className="flex flex-1 min-h-0 flex-col">
+        <TerminalInteractive
+          cwd={cwd}
+          active
+          apiRef={interactiveRef}
+          onStatusChange={setInteractiveStatus}
         />
       </div>
 
-      {interactiveStarted && (
-        <div
-          className={
-            mode === "interactive"
-              ? "flex flex-1 min-h-0 flex-col"
-              : "hidden"
-          }
-        >
-          <TerminalInteractive
-            cwd={cwd}
-            active={mode === "interactive"}
-            onStatusChange={setInteractiveStatus}
-          />
-        </div>
-      )}
+      <TerminalCommandPanel
+        open={commandsOpen}
+        onClose={() => setCommandsOpen(false)}
+        savedSearch={saved.savedSearch}
+        onSavedSearchChange={saved.setSavedSearch}
+        savedCommands={saved.savedCommands}
+        filteredSaved={saved.filteredSaved}
+        deleteId={saved.deleteId}
+        onSaveCurrent={saveCurrent}
+        onRunSaved={saved.handleRunSaved}
+        onUseSaved={saved.handleUseSaved}
+        onEditSaved={(item) => saved.openSaveDialog(item.command, item)}
+        onRequestDelete={saved.setDeleteId}
+        onCancelDelete={() => saved.setDeleteId(null)}
+        onDeleteSaved={saved.handleDeleteSaved}
+      />
 
       <TerminalSaveDialog
         saving={saved.saving}

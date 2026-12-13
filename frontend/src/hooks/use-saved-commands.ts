@@ -28,18 +28,14 @@ export interface ParameterizingCommand {
 }
 
 interface UseSavedCommandsOptions {
-  isRunning: boolean;
   runCommand: (command: string) => void | Promise<void>;
   fillInput: (value: string) => void;
-  reportError: (message: string) => void;
   onSaved: () => void;
 }
 
 export function useSavedCommands({
-  isRunning,
   runCommand,
   fillInput,
-  reportError,
   onSaved,
 }: UseSavedCommandsOptions) {
   const [savedCommands, setSavedCommands] = useState<SavedCommand[]>([]);
@@ -160,10 +156,6 @@ export function useSavedCommands({
   };
 
   const handleRunSaved = (item: SavedCommand) => {
-    if (isRunning) {
-      reportError(TEXT.terminal.runningWarning);
-      return;
-    }
     requestSavedCommand(item, "run");
   };
 
