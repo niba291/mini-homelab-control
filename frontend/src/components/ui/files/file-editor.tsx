@@ -41,7 +41,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
           size="sm"
           onClick={() => setMetadataOpen(false)}
         >
-          <Icon name="close" className="rotate-45" /> {TEXT.common.close}
+          <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
         </Button>
       }
     >
@@ -133,7 +133,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
                 <Icon name="info" />
               </Button>
               <Button variant="ghost" size="xs" onClick={onClose}>
-                <Icon name="close" className="rotate-45" /> {TEXT.common.close}
+                <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
               </Button>
             </div>
           }
@@ -171,7 +171,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               onClick={handleDiscard}
               disabled={!isDirty || saving}
             >
-              <Icon name="reset" /> {TEXT.common.discard}
+              <Icon name="reset" /> <span className="max-[801px]:hidden">{TEXT.common.discard}</span>
             </Button>
             <Button
               variant="primary"
@@ -179,7 +179,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               disabled={!isDirty || saving}
               onClick={handleSave}
             >
-              <Icon name="save" /> {saving ? TEXT.common.saving : TEXT.common.save}
+              <Icon name="save" /> <span className="max-[801px]:hidden">{saving ? TEXT.common.saving : TEXT.common.save}</span>
             </Button>
             <Button
               variant="link"
@@ -187,7 +187,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               className="ml-2"
               onClick={() => downloadFile(entry.path, entry.name)}
             >
-              <Icon name="download" /> {TEXT.common.download}
+              <Icon name="download" /> <span className="max-[801px]:hidden">{TEXT.common.download}</span>
             </Button>
             <Button
               variant="ghost"
@@ -199,7 +199,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
               <Icon name="info" />
             </Button>
             <Button variant="ghost" size="xs" onClick={onClose}>
-              <Icon name="close" className="rotate-45" /> {TEXT.common.close}
+              <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
             </Button>
           </div>
         }

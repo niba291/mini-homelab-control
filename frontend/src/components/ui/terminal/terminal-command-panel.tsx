@@ -64,7 +64,7 @@ export default function TerminalCommandPanel({
               className="text-[11px]"
               onClick={onClose}
             >
-              <Icon name="close" className="rotate-45" /> {TEXT.terminal.close}
+              <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.terminal.close}</span>
             </Button>
           </div>
           <div className="flex items-center gap-2 px-3 pb-2">
@@ -83,7 +83,7 @@ export default function TerminalCommandPanel({
               size="xs"
               className="shrink-0"
             >
-              <Icon name="save" /> Guardar
+              <Icon name="save" /> <span className="max-[801px]:hidden">Guardar</span>
             </Button>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function TerminalCommandPanel({
                   pill
                   onClick={onSaveCurrent}
                 >
-                  <Icon name="save" /> {TEXT.terminal.saveCurrent}
+                  <Icon name="save" /> <span className="max-[801px]:hidden">{TEXT.terminal.saveCurrent}</span>
                 </Button>
               </div>
             </EmptyState>

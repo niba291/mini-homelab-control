@@ -147,7 +147,7 @@ export default function FileToolbar({
             <span className="text-primary text-lg leading-none">
               <Icon name="add" />
             </span>
-            <span className="hidden md:inline">{TEXT.button.new}</span>
+            <span className="max-[801px]:hidden">{TEXT.button.new}</span>
           </Button>
 
           {openMenu === "new" && (

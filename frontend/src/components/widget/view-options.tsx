@@ -158,7 +158,7 @@ export default function ViewOptions({
         <span className="text-base leading-none">
           <Icon name="settings" />
         </span>
-        <span className="hidden md:inline">{TEXT.viewOptions.title}</span>
+        <span className="max-[801px]:hidden">{TEXT.viewOptions.title}</span>
         {active && <Dot />}
       </Button>
 

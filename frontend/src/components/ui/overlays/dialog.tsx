@@ -69,7 +69,7 @@ export default function Dialog({
         </h2>
         {isTerminal && onClose && (
           <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
-            <Icon name="close" className="rotate-45" /> {TEXT.terminal.close}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.terminal.close}</span>
           </Button>
         )}
       </div>

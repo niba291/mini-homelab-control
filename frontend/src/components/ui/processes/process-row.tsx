@@ -76,7 +76,7 @@ export default function ProcessRow({
         aria-label={`${TEXT.processes.actions.delete} ${process.name} (PID ${process.pid})`}
         onClick={() => onDelete(process)}
       >
-        <Icon name="delete" /> {TEXT.processes.actions.delete}
+        <Icon name="delete" /> <span className="max-[801px]:hidden">{TEXT.processes.actions.delete}</span>
       </Button>
     </article>
   );

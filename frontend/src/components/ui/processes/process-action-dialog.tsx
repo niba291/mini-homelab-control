@@ -42,7 +42,7 @@ export default function ProcessActionDialog({
             disabled={!!busy}
             onClick={onCancel}
           >
-            <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
           </Button>
           <Button
             variant="secondary"
@@ -50,9 +50,9 @@ export default function ProcessActionDialog({
             disabled={!!busy}
             onClick={() => onAction("stop")}
           >
-            <Icon name="stop" /> {busy === "stop"
+            <Icon name="stop" /> <span className="max-[801px]:hidden">{busy === "stop"
               ? TEXT.processes.actions.stopping
-              : TEXT.processes.actions.stop}
+              : TEXT.processes.actions.stop}</span>
           </Button>
           <Button
             variant="danger"
@@ -60,9 +60,9 @@ export default function ProcessActionDialog({
             disabled={!!busy}
             onClick={() => onAction("kill")}
           >
-            <Icon name="kill" /> {busy === "kill"
+            <Icon name="kill" /> <span className="max-[801px]:hidden">{busy === "kill"
               ? TEXT.processes.actions.killing
-              : TEXT.processes.actions.kill}
+              : TEXT.processes.actions.kill}</span>
           </Button>
         </>
       }

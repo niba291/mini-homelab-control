@@ -38,10 +38,10 @@ export default function TerminalSaveDialog({
       actions={
         <>
           <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
-            <Icon name="close" className="rotate-45" /> Cancelar
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">Cancelar</span>
           </Button>
           <Button type="submit" theme="terminal" variant="primary" size="xs">
-            <Icon name="save" /> Guardar
+            <Icon name="save" /> <span className="max-[801px]:hidden">Guardar</span>
           </Button>
         </>
       }

@@ -27,13 +27,13 @@ export default function FileSelectionBar({
       </span>
       <div className="ml-auto flex items-center gap-1">
         <Button variant="ghost" size="xs" onClick={onCut}>
-          <Icon name="cut" /> {TEXT.action.cut}
+          <Icon name="cut" /> <span className="max-[801px]:hidden">{TEXT.action.cut}</span>
         </Button>
         <Button variant="dangerGhost" size="xs" onClick={onDelete}>
-          <Icon name="delete" /> {TEXT.button.delete}
+          <Icon name="delete" /> <span className="max-[801px]:hidden">{TEXT.button.delete}</span>
         </Button>
         <Button variant="ghost" size="xs" onClick={onClear}>
-          <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
+          <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
         </Button>
       </div>
     </div>

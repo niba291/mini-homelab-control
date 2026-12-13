@@ -91,7 +91,7 @@ export default function ProcessesPanel() {
           disabled={loading}
           onClick={() => void reload()}
         >
-          <Icon name="refresh" /> {TEXT.processes.refresh}
+          <Icon name="refresh" /> <span className="max-[801px]:hidden">{TEXT.processes.refresh}</span>
         </Button>
       </header>
 

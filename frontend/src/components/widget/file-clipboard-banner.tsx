@@ -31,7 +31,7 @@ export default function FileClipboardBanner({
         onClick={onCancel}
         className="shrink-0"
       >
-        <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
+        <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
       </Button>
     </div>
   );

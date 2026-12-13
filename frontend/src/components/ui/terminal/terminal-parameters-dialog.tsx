@@ -40,7 +40,7 @@ export default function TerminalParametersDialog({
       actions={
         <>
           <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
-            <Icon name="close" className="rotate-45" /> Cancelar
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">Cancelar</span>
           </Button>
           <Button type="submit" theme="terminal" variant="primary" size="xs">
             {parameterizing?.action === "run" ? (
@@ -48,9 +48,11 @@ export default function TerminalParametersDialog({
             ) : (
               <Icon name="use" />
             )}{" "}
-            {parameterizing?.action === "run"
-              ? TEXT.terminal.run
-              : TEXT.terminal.useCommand}
+            <span className="max-[801px]:hidden">
+              {parameterizing?.action === "run"
+                ? TEXT.terminal.run
+                : TEXT.terminal.useCommand}
+            </span>
           </Button>
         </>
       }

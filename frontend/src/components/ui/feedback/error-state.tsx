@@ -28,7 +28,7 @@ export default function ErrorState({
           className="mt-3"
           onClick={onRetry}
         >
-          <Icon name="refresh" /> {retryLabel}
+          <Icon name="refresh" /> <span className="max-[801px]:hidden">{retryLabel}</span>
         </Button>
       )}
     </div>

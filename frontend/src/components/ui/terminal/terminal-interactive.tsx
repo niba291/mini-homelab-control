@@ -101,7 +101,7 @@ export default function TerminalInteractive({
               size="xs"
               className="shrink-0"
             >
-              <Icon name="refresh" /> {TEXT.terminal.interactiveReconnect}
+              <Icon name="refresh" /> <span className="max-[801px]:hidden">{TEXT.terminal.interactiveReconnect}</span>
             </Button>
           </div>
         )}

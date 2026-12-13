@@ -54,10 +54,10 @@ export default function CronTaskCreateDialog({
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
           </Button>
           <Button variant="primary" size="sm" disabled={busy}>
-            {busy ? <Icon name="save" /> : <Icon name="add" />} {busy ? TEXT.common.saving : TEXT.common.create}
+            {busy ? <Icon name="save" /> : <Icon name="add" />} <span className="max-[801px]:hidden">{busy ? TEXT.common.saving : TEXT.common.create}</span>
           </Button>
         </>
       }

@@ -45,7 +45,7 @@ export function NameDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.button.cancel}</span>
           </Button>
           <Button
             type="submit"
@@ -54,7 +54,7 @@ export function NameDialog({
             pill
             disabled={!name.trim()}
           >
-            <Icon name="add" /> {TEXT.button.create}
+            <Icon name="add" /> <span className="max-[801px]:hidden">{TEXT.button.create}</span>
           </Button>
         </>
       }
@@ -97,7 +97,7 @@ export function UploadDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.button.cancel}</span>
           </Button>
           <Button
             variant="primary"
@@ -106,7 +106,7 @@ export function UploadDialog({
             onClick={onSubmit}
             disabled={files.length === 0}
           >
-            <Icon name="upload" /> {TEXT.button.upload}
+            <Icon name="upload" /> <span className="max-[801px]:hidden">{TEXT.button.upload}</span>
           </Button>
         </>
       }
@@ -160,7 +160,7 @@ export function RenameDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.button.cancel}</span>
           </Button>
           <Button
             type="submit"
@@ -169,7 +169,7 @@ export function RenameDialog({
             pill
             disabled={!name.trim()}
           >
-            <Icon name="rename" /> {TEXT.button.rename}
+            <Icon name="rename" /> <span className="max-[801px]:hidden">{TEXT.button.rename}</span>
           </Button>
         </>
       }
@@ -209,10 +209,10 @@ export function DeleteDialog({
       actions={
         <>
           <Button variant="ghost" size="md" pill onClick={onCancel}>
-            <Icon name="close" className="rotate-45" /> {TEXT.button.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.button.cancel}</span>
           </Button>
           <Button variant="danger" size="md" pill onClick={onConfirm}>
-            <Icon name="delete" /> {TEXT.button.delete}
+            <Icon name="delete" /> <span className="max-[801px]:hidden">{TEXT.button.delete}</span>
           </Button>
         </>
       }

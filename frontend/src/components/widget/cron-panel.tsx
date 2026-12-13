@@ -63,10 +63,10 @@ export default function CronPanel() {
           disabled={loading}
           onClick={() => void reload()}
         >
-          <Icon name="refresh" /> {TEXT.cron.refresh}
+          <Icon name="refresh" /> <span className="max-[801px]:hidden">{TEXT.cron.refresh}</span>
         </Button>
         <Button variant="primary" size="xs" onClick={() => setCreateOpen(true)}>
-          <Icon name="add" /> {TEXT.cron.create}
+          <Icon name="add" /> <span className="max-[801px]:hidden">{TEXT.cron.create}</span>
         </Button>
       </header>
 
@@ -122,7 +122,7 @@ export default function CronPanel() {
                     setDeleting(task);
                   }}
                 >
-                  <Icon name="delete" /> {TEXT.cron.delete}
+                  <Icon name="delete" /> <span className="max-[801px]:hidden">{TEXT.cron.delete}</span>
                 </Button>
               </div>
             </article>

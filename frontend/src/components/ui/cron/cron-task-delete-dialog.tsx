@@ -31,10 +31,10 @@ export default function CronTaskDeleteDialog({
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={onCancel}>
-            <Icon name="close" className="rotate-45" /> {TEXT.common.cancel}
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
           </Button>
           <Button variant="danger" size="sm" disabled={busy} onClick={onConfirm}>
-            <Icon name="delete" /> {TEXT.common.delete}
+            <Icon name="delete" /> <span className="max-[801px]:hidden">{TEXT.common.delete}</span>
           </Button>
         </>
       }

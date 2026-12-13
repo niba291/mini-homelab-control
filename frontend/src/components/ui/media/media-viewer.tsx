@@ -233,7 +233,7 @@ export default function MediaViewer({
       footerClassName="bg-transparent flex-wrap gap-y-1"
       actions={
         <Button variant="ghost" size="xs" onClick={onClose}>
-          <Icon name="close" className="rotate-45" /> {TEXT.common.close}
+          <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
         </Button>
       }
       bodyClassName="relative bg-black overflow-hidden"
@@ -280,11 +280,9 @@ export default function MediaViewer({
                   aria-label={TEXT.media.resetZoom}
                   title={TEXT.media.resetZoom}
                 >
-                  <span className="hidden sm:inline">
+                  <Icon name="reset" />
+                  <span className="max-[801px]:hidden">
                     {TEXT.media.resetZoom}
-                  </span>
-                  <span className="sm:hidden" aria-hidden="true">
-                    <Icon name="reset" />
                   </span>
                 </Button>
               </div>
@@ -319,8 +317,7 @@ export default function MediaViewer({
                 aria-label={TEXT.media.loop}
                 title={TEXT.media.loop}
               >
-                <Icon name="loop" />{" "}
-                <span className="hidden sm:inline">{TEXT.media.loop}</span>
+                <Icon name="loop" /> <span className="max-[801px]:hidden">{TEXT.media.loop}</span>
               </Button>
             )}
             {isPlayable && (
@@ -333,8 +330,7 @@ export default function MediaViewer({
                 aria-label={TEXT.media.shuffle}
                 title={TEXT.media.shuffle}
               >
-                <Icon name="shuffle" />{" "}
-                <span className="hidden sm:inline">{TEXT.media.shuffle}</span>
+                <Icon name="shuffle" /> <span className="max-[801px]:hidden">{TEXT.media.shuffle}</span>
               </Button>
             )}
             <Button
@@ -344,10 +340,7 @@ export default function MediaViewer({
               aria-label={TEXT.media.openNewTab}
               title={TEXT.media.openNewTab}
             >
-              <span className="hidden sm:inline">{TEXT.media.openNewTab}</span>
-              <span className="sm:hidden" aria-hidden="true">
-                <Icon name="open" />
-              </span>
+              <Icon name="open" /> <span className="max-[801px]:hidden">{TEXT.media.openNewTab}</span>
             </Button>
             <Button
               variant="link"
@@ -356,12 +349,7 @@ export default function MediaViewer({
               aria-label={TEXT.common.download}
               title={TEXT.common.download}
             >
-              <span className="hidden sm:inline">
-                <Icon name="download" /> {TEXT.common.download}
-              </span>
-              <span className="sm:hidden" aria-hidden="true">
-                <Icon name="download" />
-              </span>
+              <Icon name="download" /> <span className="max-[801px]:hidden">{TEXT.common.download}</span>
             </Button>
           </div>
         </>

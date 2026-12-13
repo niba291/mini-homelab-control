@@ -498,7 +498,7 @@ export default function PdfViewer({
               className="text-white hover:text-white/80"
               onClick={() => setReloadToken((value) => value + 1)}
             >
-              <Icon name="refresh" /> {TEXT.common.retry}
+              <Icon name="refresh" /> <span className="max-[801px]:hidden">{TEXT.common.retry}</span>
             </Button>
           </div>
         }
@@ -569,7 +569,7 @@ export default function PdfViewer({
                         setPageRetry((value) => value + 1);
                       }}
                     >
-                      <Icon name="refresh" /> {TEXT.common.retry}
+                      <Icon name="refresh" /> <span className="max-[801px]:hidden">{TEXT.common.retry}</span>
                     </Button>
                   </div>
                 ) : !pageReady ? (
