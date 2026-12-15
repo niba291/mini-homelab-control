@@ -25,6 +25,7 @@ export function useFileMove({ path, reload, onError }: UseFileMoveOptions) {
   ): Promise<MoveResult> => {
     const moved: FileEntry[] = [];
     let failed = 0;
+    let firstError: string | null = null;
 
     for (const source of sources) {
       if (getParentPath(source.path) === targetDirPath) continue;
@@ -36,13 +37,17 @@ export function useFileMove({ path, reload, onError }: UseFileMoveOptions) {
       try {
         await renameFile(source.path, joinPath(targetDirPath, source.name));
         moved.push(source);
-      } catch {
+      } catch (err) {
         failed += 1;
+        if (!firstError) {
+          firstError =
+            err instanceof Error ? err.message : TEXT.error.moveElement;
+        }
       }
     }
 
     if (moved.length > 0) await reload();
-    if (failed > 0) onError(TEXT.error.moveElement);
+    if (failed > 0) onError(firstError ?? TEXT.error.moveElement);
 
     return { moved, failed };
   };

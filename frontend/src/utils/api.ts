@@ -143,7 +143,7 @@ export async function getFileContent(path: string): Promise<string> {
   const url = new URL(`/api/files/content`, window.location.origin);
   url.searchParams.set("path", path);
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), { cache: "no-store" });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new Error(`Error de API ${res.status}: ${text || res.statusText}`);
