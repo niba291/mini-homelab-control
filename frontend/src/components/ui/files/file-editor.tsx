@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { downloadFile, FileEntry, getFileContent, saveFileContent } from "@/utils/api";
-import { formatBytes, formatDate } from "@/utils/media";
+import { formatBytes, formatDate, getMediaVersion } from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
@@ -74,11 +74,13 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
     </Dialog>
   );
 
+  const version = getMediaVersion(entry);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const text = await getFileContent(entry.path);
+      const text = await getFileContent(entry.path, version);
       setContent(text);
       setOriginalContent(text);
     } catch (err) {
@@ -86,7 +88,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
     } finally {
       setLoading(false);
     }
-  }, [entry.path]);
+  }, [entry.path, version]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

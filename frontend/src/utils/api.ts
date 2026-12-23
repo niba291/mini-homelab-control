@@ -139,9 +139,15 @@ export async function getSystemInfo(): Promise<SystemInfo> {
   });
 }
 
-export async function getFileContent(path: string): Promise<string> {
+export async function getFileContent(
+  path: string,
+  version?: string | null
+): Promise<string> {
   const url = new URL(`/api/files/content`, window.location.origin);
   url.searchParams.set("path", path);
+  if (version) {
+    url.searchParams.set("v", version);
+  }
 
   const res = await fetch(url.toString(), { cache: "no-store" });
   if (!res.ok) {

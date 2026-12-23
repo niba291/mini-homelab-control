@@ -47,10 +47,15 @@ async function proxy(
     redirect: "manual",
   } as RequestInit & { duplex?: "half" });
 
+  const headers = new Headers(response.headers);
+  if (method === "GET" || method === "HEAD") {
+    headers.set("cache-control", "private, no-cache");
+  }
+
   return new Response(method === "HEAD" ? null : response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers: response.headers,
+    headers,
   });
 }
 
