@@ -25,7 +25,7 @@ use super::{
     rename, thumbnail, upload,
 };
 
-const DOWNLOAD_CACHE_CONTROL: &str = "private, max-age=86400";
+const DOWNLOAD_CACHE_CONTROL: &str = "private, no-cache";
 
 fn require_query<'a>(value: Option<&'a str>, name: &str) -> Result<&'a str, AppError> {
     value
