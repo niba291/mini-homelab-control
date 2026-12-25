@@ -14,7 +14,7 @@ import Icon from "@/components/ui/icon";
 import { ICON_COLORS } from "@/config/icons";
 import { Dialog } from "@/components/ui/overlays";
 import { ErrorState } from "@/components/ui/feedback";
-import { Textarea } from "@/components/ui/inputs";
+import CodeEditor from "@/components/ui/files/code-editor";
 import { ViewerPanel } from "@/components/ui/overlays";
 
 interface FileEditorProps {
@@ -231,14 +231,12 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
             Cargando…
           </div>
         ) : (
-          <Textarea
-            variant="editor"
+          <CodeEditor
             value={content}
-            onChange={(e) => {
-              setContent(e.target.value);
+            onChange={(next) => {
+              setContent(next);
               setSaveError(null);
             }}
-            spellCheck={false}
           />
         )}
       </ViewerPanel>
