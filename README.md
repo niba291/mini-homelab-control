@@ -9,7 +9,6 @@ Mini Control Termux allows you to manage and access files stored on your Android
 ## Features
 
 - Remote file management.
-- WebDAV integration.
 - Self-hosted architecture.
 - Web-based interface.
 - Runs on Android using Termux or Linux.
@@ -56,7 +55,7 @@ Thumbnail and download endpoints canonicalize the requested path and refuse file
 
 ### Terminal (PTY)
 
-The terminal is a single interactive shell backed by a real pseudo-terminal, rendered with `@xterm/xterm`. It connects directly to `GET /api/terminal/ws`, because Next.js rewrites do not upgrade WebSocket connections. The saved-commands panel (★) still works: running an entry writes it into the shell, and using it fills the shell prompt without pressing Enter. Command history and completion come from the shell itself.
+The terminal is a single interactive shell backed by a real pseudo-terminal, rendered with `@xterm/xterm`. It connects directly to `GET /api/terminal/ws`, because Next.js rewrites do not upgrade WebSocket connections. The saved-commands panel still works: running an entry writes it into the shell, and using it fills the shell prompt without pressing Enter. Command history and completion come from the shell itself.
 
 By default the browser uses `ws://<current-host>:8080/api/terminal/ws` (or `wss://` when the page is served over HTTPS). Set `NEXT_PUBLIC_TERMINAL_WS_URL` to a full URL to point it somewhere else:
 
