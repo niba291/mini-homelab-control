@@ -233,6 +233,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
         ) : (
           <CodeEditor
             value={content}
+            filename={entry.name}
             onChange={(next) => {
               setContent(next);
               setSaveError(null);
