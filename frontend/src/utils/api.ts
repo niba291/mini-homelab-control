@@ -29,6 +29,7 @@ export interface ListFilesOptions {
   pageSize?: number;
   sort?: FileSortField;
   order?: SortDirection;
+  q?: string;
 }
 
 export interface SystemInfo {
@@ -130,6 +131,9 @@ export async function listFiles(
   if (options.order) {
     url.searchParams.set("order", options.order);
   }
+  if (options.q) {
+    url.searchParams.set("q", options.q);
+  }
   return requestJson<ListResponse>(url, { cache: "no-store" });
 }
 
@@ -139,10 +143,12 @@ export async function getSystemInfo(): Promise<SystemInfo> {
   });
 }
 
+const MAX_EDITABLE_BYTES = 10 * 1024 * 1024;
+
 export async function getFileContent(
   path: string,
   version?: string | null
-): Promise<string> {
+): Promise<{ content: string; etag: string | null }> {
   const url = new URL(`/api/files/content`, window.location.origin);
   url.searchParams.set("path", path);
   if (version) {
@@ -154,15 +160,20 @@ export async function getFileContent(
     const text = await res.text().catch(() => "");
     throw new Error(`Error de API ${res.status}: ${text || res.statusText}`);
   }
+  const length = Number(res.headers.get("content-length"));
+  if (Number.isFinite(length) && length > MAX_EDITABLE_BYTES) {
+    throw new Error("El archivo es demasiado grande para editarlo");
+  }
 
-  return res.text();
+  return { content: await res.text(), etag: res.headers.get("etag") };
 }
 
 export async function saveFileContent(
   path: string,
   content: string,
-  overwrite = true
-): Promise<void> {
+  overwrite = true,
+  etag?: string | null
+): Promise<string | null> {
   const url = new URL(`/api/files/content`, window.location.origin);
   url.searchParams.set("path", path);
   if (overwrite) {
@@ -171,7 +182,10 @@ export async function saveFileContent(
 
   const res = await fetch(url.toString(), {
     method: "PUT",
-    headers: { "Content-Type": "text/plain" },
+    headers: {
+      "Content-Type": "text/plain",
+      ...(etag ? { "If-Match": etag } : {}),
+    },
     body: content,
   });
 
@@ -179,6 +193,11 @@ export async function saveFileContent(
     const text = await res.text().catch(() => "");
     throw new Error(`Error de API ${res.status}: ${text || res.statusText}`);
   }
+
+  const data = (await res.json().catch(() => null)) as {
+    etag?: string | null;
+  } | null;
+  return data?.etag ?? null;
 }
 
 export async function createFile(path: string): Promise<void> {

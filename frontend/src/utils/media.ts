@@ -69,6 +69,20 @@ const DOCUMENT_EXTENSIONS = new Set([
   ".csv",
 ]);
 
+const EDITABLE_EXTENSIONS = new Set([
+  ...CODE_EXTENSIONS,
+  ".txt",
+  ".log",
+  ".csv",
+  ".ini",
+  ".conf",
+  ".sql",
+]);
+
+export function isEditableFile(filename: string): boolean {
+  return EDITABLE_EXTENSIONS.has(getExtension(filename));
+}
+
 export type FileTypeFilter =
   | "all"
   | "folder"

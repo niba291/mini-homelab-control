@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { downloadFile, FileEntry, getFileContent, saveFileContent } from "@/utils/api";
-import { formatBytes, formatDate, getMediaVersion } from "@/utils/media";
+import {
+  formatBytes,
+  formatDate,
+  getMediaVersion,
+  isEditableFile,
+} from "@/utils/media";
 import { TEXT } from "@/config/texts";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
@@ -24,6 +29,8 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [etag, setEtag] = useState<string | null>(null);
   const [metadataOpen, setMetadataOpen] = useState(false);
   const extension = entry.name.includes(".")
     ? entry.name.split(".").pop()?.toUpperCase() ?? ""
@@ -80,15 +87,22 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
     setLoading(true);
     setError(null);
     try {
-      const text = await getFileContent(entry.path, version);
+      if (!isEditableFile(entry.name)) {
+        throw new Error(TEXT.editor.binaryFile);
+      }
+      const { content: text, etag: loadedEtag } = await getFileContent(
+        entry.path,
+        version
+      );
       setContent(text);
       setOriginalContent(text);
+      setEtag(loadedEtag);
     } catch (err) {
       setError(err instanceof Error ? err.message : TEXT.editor.readError);
     } finally {
       setLoading(false);
     }
-  }, [entry.path, version]);
+  }, [entry.path, entry.name, version]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -97,14 +111,15 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
 
   const handleSave = async () => {
     setSaving(true);
-    setError(null);
+    setSaveError(null);
     try {
-      await saveFileContent(entry.path, content, true);
+      const newEtag = await saveFileContent(entry.path, content, true, etag);
+      if (newEtag) setEtag(newEtag);
       setOriginalContent(content);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : TEXT.editor.saveError);
+      setSaveError(err instanceof Error ? err.message : TEXT.editor.saveError);
     } finally {
       setSaving(false);
     }
@@ -112,7 +127,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
 
   const handleDiscard = async () => {
     setContent(originalContent);
-    setError(null);
+    setSaveError(null);
   };
 
   const isDirty = content !== originalContent;
@@ -157,6 +172,11 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
         bodyClassName="overflow-hidden"
         actions={
           <div className="flex items-center gap-2">
+            {saveError && (
+              <span className="text-xs text-danger" role="alert">
+                {saveError}
+              </span>
+            )}
             {saved && (
               <span className="text-xs text-success">
                 {TEXT.common.saved}
@@ -214,7 +234,10 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
           <Textarea
             variant="editor"
             value={content}
-            onChange={(e) => setContent(e.target.value)}
+            onChange={(e) => {
+              setContent(e.target.value);
+              setSaveError(null);
+            }}
             spellCheck={false}
           />
         )}

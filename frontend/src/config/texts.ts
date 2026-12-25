@@ -275,6 +275,7 @@ export const TEXT = {
     fileFormat: "Formato",
     fileLocation: "Ubicación",
     unknownFormat: "Sin extensión",
+    binaryFile: "Este archivo es binario y no se puede editar como texto",
   },
   media: {
     openNewTab: "Abrir en nueva pestaña",

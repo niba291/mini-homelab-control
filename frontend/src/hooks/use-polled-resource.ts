@@ -36,7 +36,10 @@ export function usePolledResource<T>(
   useEffect(() => {
     let active = true;
 
+    let inFlight = false;
     const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         const result = await loadRef.current();
         if (!active) return;
@@ -47,6 +50,7 @@ export function usePolledResource<T>(
           setError(err instanceof Error ? err.message : errorRef.current);
         }
       } finally {
+        inFlight = false;
         if (active) setLoading(false);
       }
     };

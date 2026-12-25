@@ -19,7 +19,7 @@ function loadErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : TEXT.files.errors.load;
 }
 
-export function useFileListing(path: string, sort: FileSort) {
+export function useFileListing(path: string, sort: FileSort, query = "") {
   const [entries, setEntries] = useState<FileEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -29,6 +29,7 @@ export function useFileListing(path: string, sort: FileSort) {
 
   const activePathRef = useRef(path);
   const sortRef = useRef(sort);
+  const queryRef = useRef(query);
   const requestIdRef = useRef(0);
   const pageRef = useRef(1);
   const hasMoreRef = useRef(false);
@@ -63,6 +64,7 @@ export function useFileListing(path: string, sort: FileSort) {
           pageSize: FILE_PAGE_SIZE,
           sort: field,
           order: direction,
+          q: queryRef.current || undefined,
         });
 
         if (
@@ -99,6 +101,7 @@ export function useFileListing(path: string, sort: FileSort) {
   useEffect(() => {
     activePathRef.current = path;
     sortRef.current = sort;
+    queryRef.current = query;
     requestIdRef.current += 1;
     pageRef.current = 1;
     hasMoreRef.current = false;
@@ -113,7 +116,7 @@ export function useFileListing(path: string, sort: FileSort) {
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [path, sort, loadFirstPage]);
+  }, [path, sort, query, loadFirstPage]);
 
   const loadMore = useCallback(() => {
     if (loadingRef.current || loadingMoreRef.current || !hasMoreRef.current) {
@@ -135,6 +138,7 @@ export function useFileListing(path: string, sort: FileSort) {
           pageSize: FILE_PAGE_SIZE,
           sort: field,
           order: direction,
+          q: queryRef.current || undefined,
         });
 
         if (
@@ -186,6 +190,7 @@ export function useFileListing(path: string, sort: FileSort) {
           pageSize: FILE_PAGE_SIZE,
           sort: field,
           order: direction,
+          q: queryRef.current || undefined,
         });
 
         if (

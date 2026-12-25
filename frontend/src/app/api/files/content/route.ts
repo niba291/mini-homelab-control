@@ -18,6 +18,8 @@ function requestHeaders(request: NextRequest, method: "GET" | "HEAD" | "PUT") {
       "content-type",
       request.headers.get("content-type") ?? "application/octet-stream"
     );
+    const ifMatch = request.headers.get("if-match");
+    if (ifMatch) headers.set("if-match", ifMatch);
     return headers;
   }
 

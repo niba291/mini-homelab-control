@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { FileItem } from "@/components/ui/files";
 import FileToolbar from "@/components/widget/file-toolbar";
@@ -51,6 +51,9 @@ export default function FileList({
   onFileSelect,
 }: FileListProps) {
   const { sort, toggleSort } = useFileSort();
+  const [searchState, setSearchState] = useState({ path: "", value: "" });
+  const search = searchState.path === path ? searchState.value : "";
+  const setSearch = (value: string) => setSearchState({ path, value });
   const {
     entries,
     total,
@@ -61,7 +64,7 @@ export default function FileList({
     setError,
     reload,
     loadMore,
-  } = useFileListing(path, sort);
+  } = useFileListing(path, sort, search);
   const {
     showHidden,
     setShowHidden,
@@ -70,9 +73,8 @@ export default function FileList({
     viewMode,
     setViewMode,
   } = useFileViewOptions();
-  const { search, setSearch, filteredEntries } = useFileSearch({
+  const { filteredEntries } = useFileSearch({
     entries,
-    path,
     showHidden,
     typeFilter,
   });
