@@ -5,6 +5,7 @@ use std::{
     time::UNIX_EPOCH,
 };
 
+use futures_util::{StreamExt, stream};
 use tokio::fs;
 
 use crate::core::error::AppError;
@@ -143,6 +144,7 @@ pub async fn list(
     path: Option<&str>,
     pagination: Pagination,
     sort: Sort,
+    query: Option<&str>,
 ) -> Result<ListOutcome, AppError> {
     let requested = match path.filter(|path| !path.is_empty()) {
         Some(path) => resolve(root, path),
@@ -194,10 +196,20 @@ pub async fn list(
         });
     }
 
+    if let Some(query) = query.filter(|value| !value.is_empty()) {
+        let needle = query.to_lowercase();
+        pending.retain(|entry| entry.name_lower.contains(&needle));
+    }
+
     if sort.key != SortKey::Name {
-        for entry in &mut pending {
-            let metadata = fs::symlink_metadata(&entry.path).await.ok();
-            entry.metadata = metadata;
+        let paths: Vec<PathBuf> = pending.iter().map(|entry| entry.path.clone()).collect();
+        let metadata = stream::iter(paths)
+            .map(|path| async move { fs::symlink_metadata(&path).await.ok() })
+            .buffered(32)
+            .collect::<Vec<_>>()
+            .await;
+        for (entry, entry_metadata) in pending.iter_mut().zip(metadata) {
+            entry.metadata = entry_metadata;
         }
     }
 
@@ -212,10 +224,28 @@ pub async fn list(
     let end = start.saturating_add(pagination.size).min(total);
     let has_more = end < total;
 
-    let mut entries = Vec::with_capacity(end - start);
-    for pending_entry in pending.into_iter().skip(start).take(end - start) {
-        entries.push(describe(pending_entry).await?);
-    }
+    let page_entries: Vec<PendingEntry> = pending
+        .into_iter()
+        .skip(start)
+        .take(end - start)
+        .collect();
+    let page_paths: Vec<PathBuf> = page_entries
+        .iter()
+        .map(|entry| entry.path.clone())
+        .collect();
+    let fetched = stream::iter(page_paths)
+        .map(|path| async move { fs::symlink_metadata(&path).await.ok() })
+        .buffered(32)
+        .collect::<Vec<_>>()
+        .await;
+    let entries = page_entries
+        .into_iter()
+        .zip(fetched)
+        .map(|(mut entry, fetched_metadata)| {
+            let metadata = entry.metadata.take().or(fetched_metadata);
+            describe(entry, metadata)
+        })
+        .collect();
 
     Ok(ListOutcome {
         path: dir.to_string_lossy().into_owned(),
@@ -247,11 +277,7 @@ fn compare(a: &PendingEntry, b: &PendingEntry, sort: Sort) -> Ordering {
     by_key.then_with(|| a.name_lower.cmp(&b.name_lower))
 }
 
-async fn describe(entry: PendingEntry) -> Result<DirEntry, AppError> {
-    let metadata = match entry.metadata {
-        Some(metadata) => Some(metadata),
-        None => fs::symlink_metadata(&entry.path).await.ok(),
-    };
+fn describe(entry: PendingEntry, metadata: Option<Metadata>) -> DirEntry {
 
     let is_dir = metadata
         .as_ref()
@@ -265,7 +291,7 @@ async fn describe(entry: PendingEntry) -> Result<DirEntry, AppError> {
             .map(ThumbnailKind::as_str)
     };
 
-    Ok(DirEntry {
+    DirEntry {
         name: entry.name,
         path: entry.path.to_string_lossy().into_owned(),
         is_dir,
@@ -280,5 +306,36 @@ async fn describe(entry: PendingEntry) -> Result<DirEntry, AppError> {
             .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
             .map(|duration| duration.as_secs()),
         thumbnail_type,
-    })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn query_filters_by_name() {
+        let dir = std::env::temp_dir().join(format!(
+            "mini-control-list-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("nota.txt"), "x").unwrap();
+        std::fs::write(dir.join("foto.jpg"), "y").unwrap();
+
+        let outcome = list(
+            &dir,
+            None,
+            Pagination::new(None, None),
+            Sort::new(None, None).unwrap(),
+            Some("NOTA"),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(outcome.total, 1);
+        assert_eq!(outcome.entries[0].name, "nota.txt");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

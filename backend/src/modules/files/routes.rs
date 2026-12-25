@@ -61,7 +61,14 @@ async fn list_dir(
         .transpose()?;
     let pagination = Pagination::new(list_query.page, list_query.page_size);
     let sort = Sort::new(list_query.sort.as_deref(), list_query.order.as_deref())?;
-    let outcome = list::list(state.root(), requested.as_deref(), pagination, sort).await?;
+    let outcome = list::list(
+        state.root(),
+        requested.as_deref(),
+        pagination,
+        sort,
+        list_query.q.as_deref(),
+    )
+    .await?;
 
     Ok(Json(ListResponse {
         path: state
@@ -200,16 +207,21 @@ async fn download_file(
 async fn upload_file(
     State(state): State<AppState>,
     Query(query): Query<UploadQuery>,
+    headers: HeaderMap,
     body: Body,
 ) -> Result<(StatusCode, Json<UploadResponse>), AppError> {
     let path = require_query(query.path.as_deref(), "path")?;
     let overwrite = parse_bool(query.overwrite.as_deref(), "overwrite")?;
     let path = visible_path(&state, path)?;
+    let if_match = headers
+        .get(header::IF_MATCH)
+        .and_then(|value| value.to_str().ok());
 
     let outcome = upload::upload(
         state.root(),
         &path,
         overwrite,
+        if_match,
         body.into_data_stream().map_err(std::io::Error::other),
     )
     .await?;
@@ -227,6 +239,7 @@ async fn upload_file(
                 .into_owned(),
             size: outcome.size,
             overwritten: outcome.overwritten,
+            etag: outcome.etag,
         }),
     ))
 }

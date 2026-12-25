@@ -6,18 +6,13 @@ use std::{
 
 use tokio::sync::{Mutex, Semaphore};
 
-use crate::{
-    config::Config,
-    core::{error::AppError, services::ServiceRecord},
-    modules::cron::dto::CronTask,
-};
+use crate::{config::Config, core::error::AppError, modules::cron::dto::CronTask};
 
 pub(crate) type ThumbnailLocks = Arc<StdMutex<HashMap<String, Arc<Mutex<()>>>>>;
 
 #[derive(Clone)]
 pub struct AppState {
     config: Arc<Config>,
-    services: Arc<Mutex<HashMap<String, ServiceRecord>>>,
     cron: Arc<Mutex<HashMap<String, CronTask>>>,
     thumbnail_semaphore: Arc<Semaphore>,
     thumbnail_locks: ThumbnailLocks,
@@ -28,10 +23,10 @@ impl AppState {
     pub fn new(config: Config) -> Self {
         let thumbnail_semaphore = Arc::new(Semaphore::new(config.thumb_concurrency));
         let terminal_sessions = Arc::new(Semaphore::new(config.terminal_max_sessions));
+        let cron_tasks = load_cron_tasks(&config);
         Self {
             config: Arc::new(config),
-            services: Arc::new(Mutex::new(HashMap::new())),
-            cron: Arc::new(Mutex::new(HashMap::new())),
+            cron: Arc::new(Mutex::new(cron_tasks)),
             thumbnail_semaphore,
             thumbnail_locks: Arc::new(StdMutex::new(HashMap::new())),
             terminal_sessions,
@@ -54,10 +49,6 @@ impl AppState {
         self.config.resolve_visible_path(path)
     }
 
-    pub fn services(&self) -> &Arc<Mutex<HashMap<String, ServiceRecord>>> {
-        &self.services
-    }
-
     pub fn cron(&self) -> &Arc<Mutex<HashMap<String, CronTask>>> {
         &self.cron
     }
@@ -73,4 +64,16 @@ impl AppState {
     pub fn terminal_sessions(&self) -> &Arc<Semaphore> {
         &self.terminal_sessions
     }
+}
+
+fn load_cron_tasks(config: &Config) -> HashMap<String, CronTask> {
+    let path = config.cache_dir().join("cron-tasks.json");
+    let Ok(content) = std::fs::read_to_string(&path) else {
+        return HashMap::new();
+    };
+    let tasks: Vec<CronTask> = serde_json::from_str(&content).unwrap_or_default();
+    tasks
+        .into_iter()
+        .map(|task| (task.name.clone(), task))
+        .collect()
 }

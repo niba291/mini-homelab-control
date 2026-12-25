@@ -109,7 +109,7 @@ pub async fn run(socket: WebSocket, cwd: PathBuf, size: PtySize) -> Result<()> {
         }
     });
 
-    let (input_tx, input_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+    let (input_tx, input_rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(64);
     thread::spawn(move || {
         for chunk in input_rx {
             if writer.write_all(&chunk).is_err() {
@@ -165,7 +165,7 @@ pub async fn run(socket: WebSocket, cwd: PathBuf, size: PtySize) -> Result<()> {
             incoming = stream.next() => {
                 match incoming {
                     Some(Ok(Message::Binary(data))) => {
-                        if input_tx.send(data.to_vec()).is_err() {
+                        if input_tx.try_send(data.to_vec()).is_err() {
                             break;
                         }
                     }

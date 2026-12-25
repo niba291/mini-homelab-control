@@ -19,6 +19,7 @@ pub(super) struct ListQuery {
     pub(super) page_size: Option<usize>,
     pub(super) sort: Option<String>,
     pub(super) order: Option<String>,
+    pub(super) q: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -77,6 +78,7 @@ pub(super) struct UploadResponse {
     pub(super) path: String,
     pub(super) size: u64,
     pub(super) overwritten: bool,
+    pub(super) etag: Option<String>,
 }
 
 #[derive(Serialize)]

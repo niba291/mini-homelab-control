@@ -49,6 +49,17 @@ pub(super) async fn entry_exists(path: &Path) -> Result<bool, AppError> {
     }
 }
 
+pub(super) fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write as _;
+    let digest = Sha256::digest(bytes);
+    let mut hex = String::with_capacity(digest.len() * 2);
+    for byte in digest.iter() {
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
 pub(super) fn io_error(err: std::io::Error, path: &Path) -> AppError {
     match err.kind() {
         std::io::ErrorKind::NotFound => {

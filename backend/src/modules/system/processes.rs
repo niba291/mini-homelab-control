@@ -56,7 +56,14 @@ fn read_process(pid: u32) -> Option<ProcessSnapshot> {
     })
 }
 
+fn pid_allowed(pid: u32, own_pid: u32) -> bool {
+    pid > 1 && pid != own_pid
+}
+
 pub(super) fn stop_process(pid: u32, signal: i32) -> Result<(), AppError> {
+    if !pid_allowed(pid, std::process::id()) {
+        return Err(AppError::Forbidden(format!("refusing to signal process {pid}")));
+    }
     let result = unsafe { libc::kill(pid as libc::pid_t, signal) };
 
     if result == -1 {
@@ -82,6 +89,14 @@ mod tests {
             assert!(previous_pid.is_none_or(|pid| pid < process.pid));
             previous_pid = Some(process.pid);
         }
+    }
+
+    #[test]
+    fn pid_allowed_rejects_init_and_self() {
+        assert!(!super::pid_allowed(0, 42));
+        assert!(!super::pid_allowed(1, 42));
+        assert!(!super::pid_allowed(42, 42));
+        assert!(super::pid_allowed(4242, 42));
     }
 
     #[test]

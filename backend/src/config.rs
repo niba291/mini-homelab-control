@@ -86,57 +86,15 @@ impl Config {
             "thumbnail cache ready"
         );
 
-        let thumb_width = match env::var("POCKET_THUMB_WIDTH") {
-            Ok(value) => {
-                let width = value
-                    .parse::<u32>()
-                    .with_context(|| format!("invalid POCKET_THUMB_WIDTH: {value}"))?;
-                if !(64..=1024).contains(&width) {
-                    bail!("POCKET_THUMB_WIDTH must be between 64 and 1024");
-                }
-                width
-            }
-            Err(_) => 320,
-        };
+        let thumb_width = env_ranged("POCKET_THUMB_WIDTH", 320, 64, 1024)? as u32;
 
-        let thumb_cache_limit_bytes = match env::var("POCKET_THUMB_CACHE_MB") {
-            Ok(value) => {
-                let megabytes = value
-                    .parse::<u64>()
-                    .with_context(|| format!("invalid POCKET_THUMB_CACHE_MB: {value}"))?;
-                if !(1..=10240).contains(&megabytes) {
-                    bail!("POCKET_THUMB_CACHE_MB must be between 1 and 10240");
-                }
-                megabytes * 1024 * 1024
-            }
-            Err(_) => 512 * 1024 * 1024,
-        };
+        let thumb_cache_limit_bytes =
+            env_ranged("POCKET_THUMB_CACHE_MB", 512, 1, 10240)? * 1024 * 1024;
 
-        let thumb_concurrency = match env::var("POCKET_THUMB_CONCURRENCY") {
-            Ok(value) => {
-                let concurrency = value
-                    .parse::<usize>()
-                    .with_context(|| format!("invalid POCKET_THUMB_CONCURRENCY: {value}"))?;
-                if !(1..=8).contains(&concurrency) {
-                    bail!("POCKET_THUMB_CONCURRENCY must be between 1 and 8");
-                }
-                concurrency
-            }
-            Err(_) => 2,
-        };
+        let thumb_concurrency =
+            env_ranged("POCKET_THUMB_CONCURRENCY", 2, 1, 8)? as usize;
 
-        let thumb_timeout = match env::var("POCKET_THUMB_TIMEOUT_SECS") {
-            Ok(value) => {
-                let seconds = value
-                    .parse::<u64>()
-                    .with_context(|| format!("invalid POCKET_THUMB_TIMEOUT_SECS: {value}"))?;
-                if !(1..=120).contains(&seconds) {
-                    bail!("POCKET_THUMB_TIMEOUT_SECS must be between 1 and 120");
-                }
-                Duration::from_secs(seconds)
-            }
-            Err(_) => Duration::from_secs(15),
-        };
+        let thumb_timeout = env_duration("POCKET_THUMB_TIMEOUT_SECS", 15, 1, 120)?;
 
         let thumb_failure_ttl =
             env_duration("POCKET_THUMB_FAILURE_TTL_SECS", 3600, 1, 604800)?;
@@ -145,18 +103,8 @@ impl Config {
         let thumb_prune_interval =
             env_duration("POCKET_THUMB_PRUNE_INTERVAL_SECS", 600, 1, 86400)?;
 
-        let terminal_max_sessions = match env::var("POCKET_TERMINAL_SESSIONS") {
-            Ok(value) => {
-                let sessions = value
-                    .parse::<usize>()
-                    .with_context(|| format!("invalid POCKET_TERMINAL_SESSIONS: {value}"))?;
-                if !(1..=16).contains(&sessions) {
-                    bail!("POCKET_TERMINAL_SESSIONS must be between 1 and 16");
-                }
-                sessions
-            }
-            Err(_) => 4,
-        };
+        let terminal_max_sessions =
+            env_ranged("POCKET_TERMINAL_SESSIONS", 4, 1, 16)? as usize;
 
         Ok(Self {
             addr,
@@ -212,17 +160,21 @@ impl Config {
     }
 }
 
-fn env_duration(name: &str, default_secs: u64, min: u64, max: u64) -> Result<Duration> {
+fn env_ranged(name: &str, default: u64, min: u64, max: u64) -> Result<u64> {
     match env::var(name) {
         Ok(value) => {
-            let seconds = value
-                .parse::<u64>()
+            let parsed: u64 = value
+                .parse()
                 .with_context(|| format!("invalid {name}: {value}"))?;
-            if !(min..=max).contains(&seconds) {
+            if !(min..=max).contains(&parsed) {
                 bail!("{name} must be between {min} and {max}");
             }
-            Ok(Duration::from_secs(seconds))
+            Ok(parsed)
         }
-        Err(_) => Ok(Duration::from_secs(default_secs)),
+        Err(_) => Ok(default),
     }
+}
+
+fn env_duration(name: &str, default_secs: u64, min: u64, max: u64) -> Result<Duration> {
+    Ok(Duration::from_secs(env_ranged(name, default_secs, min, max)?))
 }

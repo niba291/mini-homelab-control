@@ -1,11 +1,4 @@
-use std::{
-    fmt::Write as _,
-    io::SeekFrom,
-    path::Path,
-    time::UNIX_EPOCH,
-};
-
-use sha2::{Digest, Sha256};
+use std::{io::SeekFrom, path::Path, time::UNIX_EPOCH};
 use tokio::{
     fs::{self, File},
     io::{AsyncReadExt, AsyncSeekExt, Take},
@@ -14,7 +7,7 @@ use tokio::{
 use crate::core::error::AppError;
 
 use super::{
-    path::{io_error, resolve},
+    path::{io_error, resolve, sha256_hex},
     range::ByteRange,
 };
 
@@ -80,18 +73,11 @@ pub async fn open(root: &Path, path: &str) -> Result<DownloadOutcome, AppError> 
     })
 }
 
-fn content_etag(path: &Path, modified_nanos: u128, size: u64) -> String {
-    let digest = Sha256::digest(
-        format!("{}|{modified_nanos}|{size}", path.to_string_lossy()).as_bytes(),
-    );
-    let bytes: &[u8] = digest.as_ref();
-    let mut etag = String::with_capacity(bytes.len() * 2 + 2);
-    etag.push('"');
-    for byte in bytes {
-        let _ = write!(etag, "{byte:02x}");
-    }
-    etag.push('"');
-    etag
+pub(super) fn content_etag(path: &Path, modified_nanos: u128, size: u64) -> String {
+    format!(
+        "\"{}\"",
+        sha256_hex(format!("{}|{modified_nanos}|{size}", path.to_string_lossy()).as_bytes())
+    )
 }
 
 pub(super) async fn seek_and_take(

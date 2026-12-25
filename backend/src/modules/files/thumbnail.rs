@@ -15,7 +15,6 @@ use tokio::sync::{Mutex, OwnedMutexGuard};
 use tokio_util::io::ReaderStream;
 use tracing::{debug, info, warn};
 
-use sha2::{Digest, Sha256};
 
 use crate::config::Config;
 use crate::core::error::AppError;
@@ -97,13 +96,7 @@ impl CachePolicy {
 }
 
 fn hash_key(input: &str) -> String {
-    let digest = Sha256::digest(input.as_bytes());
-    let bytes: &[u8] = digest.as_ref();
-    let mut hex = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(hex, "{byte:02x}");
-    }
-    hex
+    super::path::sha256_hex(input.as_bytes())
 }
 
 fn cache_key(real: &Path, metadata: &std::fs::Metadata, width: u32, page: Option<u32>) -> String {

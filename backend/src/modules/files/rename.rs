@@ -44,7 +44,10 @@ async fn move_path(source: &Path, destination: &Path) -> std::io::Result<()> {
     match fs::rename(source, destination).await {
         Ok(()) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::CrossesDevices => {
-            copy_recursive(source, destination).await?;
+            if let Err(copy_err) = copy_recursive(source, destination).await {
+                let _ = remove_recursive(destination).await;
+                return Err(copy_err);
+            }
             remove_recursive(source).await
         }
         Err(err) => Err(err),
