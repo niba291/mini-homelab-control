@@ -94,133 +94,160 @@ export default function SettingsDialog() {
       onClose={closeSettings}
       closeOnEscape
       closeKey={shortcuts["close"] ?? "Escape"}
-      size="lg"
-      actions={
+      size="xl"
+      panelClassName="flex h-[640px] max-h-[85vh] flex-col"
+      headerAction={
         <>
-          <Button variant="ghost" size="sm" onClick={resetSettings}>
-            <Icon name="reset" /> <span className="max-[801px]:hidden">{TEXT.settings.reset}</span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={TEXT.settings.reset}
+            aria-label={TEXT.settings.reset}
+            onClick={resetSettings}
+          >
+            <Icon name="reset" />
           </Button>
-          <Button variant="secondary" size="sm" onClick={closeSettings}>
-            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            title={TEXT.common.close}
+            aria-label={TEXT.common.close}
+            onClick={closeSettings}
+          >
+            <Icon name="close" className="rotate-45" />
           </Button>
         </>
       }
     >
-      <div
-        role="tablist"
-        aria-label={TEXT.settings.title}
-        className="mb-4 flex gap-2 border-b border-border pb-3"
-      >
-        {TABS.map((item) => {
-          const active = tab === item.value;
-          return (
-            <Button
-              key={item.value}
-              variant={active ? "secondary" : "ghost"}
-              size="sm"
-              active={active}
-              role="tab"
-              id={`settings-tab-${item.value}`}
-              aria-selected={active}
-              aria-controls={`settings-panel-${item.value}`}
-              onClick={() => setTab(item.value)}
-            >
-              {item.label}
-            </Button>
-          );
-        })}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={`settings-panel-${tab}`}
-        aria-labelledby={`settings-tab-${tab}`}
-        className="max-h-[65vh] space-y-5 overflow-y-auto pr-1"
-      >
-        {tab === "colors" ? (
-          <SettingsColorTab />
-        ) : (
-          <>
-        <section>
-          <SectionLabel>{TEXT.settings.appearance}</SectionLabel>
-          <p className="mt-1 text-xs text-muted">{TEXT.settings.themeHint}</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {THEMES.map((theme) => {
-              const active = settings.theme === theme.value;
-
-              return (
-                <Button
-                  key={theme.value}
-                  variant="secondary"
-                  active={active}
-                  size="none"
-                  className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs"
-                  onClick={() => updateSetting("theme", theme.value)}
-                  aria-pressed={active}
-                >
-                  <span className="text-lg leading-none">
-                    <Icon name={theme.icon} className={ICON_COLORS[theme.icon]} />
-                  </span>
-                  {theme.label}
-                </Button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section>
-          <SectionLabel>{TEXT.settings.controls}</SectionLabel>
-          <p className="mt-1 text-xs text-muted">
-            {TEXT.settings.controlsHint}
-          </p>
-          <div className="mt-2 space-y-1">
-            {CONTROLS.map((control) => (
-              <div
-                key={control.key}
-                className="flex items-center justify-between gap-3 rounded-lg px-1 py-2"
+      <div className="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-6">
+        <div
+          role="tablist"
+          aria-label={TEXT.settings.title}
+          aria-orientation="vertical"
+          className="flex shrink-0 gap-1 rounded-xl bg-surface-muted p-1 md:w-44 md:flex-col md:self-start"
+        >
+          {TABS.map((item) => {
+            const active = tab === item.value;
+            return (
+              <Button
+                key={item.value}
+                variant="ghost"
+                size="sm"
+                active={active}
+                role="tab"
+                id={`settings-tab-${item.value}`}
+                aria-selected={active}
+                aria-controls={`settings-panel-${item.value}`}
+                className="flex-1 justify-center md:w-full md:flex-none md:justify-start"
+                onClick={() => setTab(item.value)}
               >
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground">{control.label}</p>
-                  <p className="text-[11px] text-muted">{control.hint}</p>
-                </div>
-                <Switch
-                  checked={settings[control.key]}
-                  label={control.label}
-                  onCheckedChange={(value) =>
-                    updateSetting(control.key, value)
-                  }
-                />
-              </div>
-            ))}
-          </div>
-        </section>
+                {item.label}
+              </Button>
+            );
+          })}
+        </div>
 
-        <section>
-          <SectionLabel>{TEXT.settings.shortcuts}</SectionLabel>
-          <div className="mt-2 space-y-1.5">
-            {SHORTCUTS.map((shortcut) => (
-              <div
-                key={shortcut.id}
-                className="flex items-center justify-between gap-3 rounded-lg px-1 py-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground">{shortcut.label}</p>
+        <div
+          role="tabpanel"
+          id={`settings-panel-${tab}`}
+          aria-labelledby={`settings-tab-${tab}`}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto pr-1"
+        >
+          {tab === "colors" ? (
+            <SettingsColorTab />
+          ) : (
+            <div className="space-y-4">
+              <section className="rounded-xl border border-border p-4">
+                <SectionLabel>{TEXT.settings.appearance}</SectionLabel>
+                <p className="mt-1 text-xs text-muted">
+                  {TEXT.settings.themeHint}
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {THEMES.map((theme) => {
+                    const active = settings.theme === theme.value;
+
+                    return (
+                      <Button
+                        key={theme.value}
+                        variant="secondary"
+                        active={active}
+                        size="none"
+                        className="flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs"
+                        onClick={() => updateSetting("theme", theme.value)}
+                        aria-pressed={active}
+                      >
+                        <span className="text-lg leading-none">
+                          <Icon
+                            name={theme.icon}
+                            className={ICON_COLORS[theme.icon]}
+                          />
+                        </span>
+                        {theme.label}
+                      </Button>
+                    );
+                  })}
                 </div>
-                <Button
-                  variant="secondary"
-                  size="xs"
-                  onClick={() => setCapturingId(shortcut.id)}
-                >
-                  {capturingId === shortcut.id
-                    ? "Pulsa una tecla…"
-                    : shortcuts[shortcut.id] ?? shortcut.defaultKey}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </section>
-          </>
-        )}
+              </section>
+
+              <section className="rounded-xl border border-border p-4">
+                <SectionLabel>{TEXT.settings.controls}</SectionLabel>
+                <p className="mt-1 text-xs text-muted">
+                  {TEXT.settings.controlsHint}
+                </p>
+                <div className="mt-3 divide-y divide-border">
+                  {CONTROLS.map((control) => (
+                    <div
+                      key={control.key}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm text-foreground">
+                          {control.label}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-muted">
+                          {control.hint}
+                        </p>
+                      </div>
+                      <Switch
+                        checked={settings[control.key]}
+                        label={control.label}
+                        onCheckedChange={(value) =>
+                          updateSetting(control.key, value)
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-border p-4">
+                <SectionLabel>{TEXT.settings.shortcuts}</SectionLabel>
+                <div className="mt-3 divide-y divide-border">
+                  {SHORTCUTS.map((shortcut) => (
+                    <div
+                      key={shortcut.id}
+                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                    >
+                      <p className="min-w-0 text-sm text-foreground">
+                        {shortcut.label}
+                      </p>
+                      <Button
+                        variant="secondary"
+                        size="xs-wide"
+                        className="min-w-32 justify-center font-mono"
+                        onClick={() => setCapturingId(shortcut.id)}
+                      >
+                        {capturingId === shortcut.id
+                          ? "Pulsa una tecla…"
+                          : shortcuts[shortcut.id] ?? shortcut.defaultKey}
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+        </div>
       </div>
     </Dialog>
   );

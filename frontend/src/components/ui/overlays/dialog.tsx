@@ -13,6 +13,7 @@ interface DialogProps {
   title: ReactNode;
   children: ReactNode;
   actions?: ReactNode;
+  headerAction?: ReactNode;
   onClose?: () => void;
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   error?: string | null;
@@ -38,6 +39,7 @@ export default function Dialog({
   title,
   children,
   actions,
+  headerAction,
   onClose,
   onSubmit,
   error,
@@ -67,10 +69,15 @@ export default function Dialog({
         >
           {title}
         </h2>
-        {isTerminal && onClose && (
-          <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
-            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.terminal.close}</span>
-          </Button>
+        {(headerAction || (isTerminal && onClose)) && (
+          <div className="flex shrink-0 items-center gap-1">
+            {headerAction}
+            {isTerminal && onClose && (
+              <Button theme="terminal" variant="ghost" size="xs" onClick={onClose}>
+                <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.terminal.close}</span>
+              </Button>
+            )}
+          </div>
         )}
       </div>
       {children}
