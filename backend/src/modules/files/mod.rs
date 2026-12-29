@@ -10,6 +10,7 @@ mod range;
 mod rename;
 mod thumbnail;
 mod upload;
+mod watch;
 
 use crate::state::AppState;
 

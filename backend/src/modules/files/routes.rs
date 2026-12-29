@@ -22,7 +22,7 @@ use super::{
     list::{self, Pagination, Sort},
     mkdir,
     range::{self, RangeSelection},
-    rename, thumbnail, upload,
+    rename, thumbnail, upload, watch,
 };
 
 const DOWNLOAD_CACHE_CONTROL: &str = "private, no-cache";
@@ -354,4 +354,5 @@ pub fn router() -> Router<AppState> {
         .route("/thumbnail/video", get(thumbnail_video))
         .route("/thumbnail/image", get(thumbnail_image))
         .route("/thumbnail/pdf", get(thumbnail_pdf))
+        .route("/watch", get(watch::watch))
 }
