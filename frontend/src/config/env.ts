@@ -71,7 +71,7 @@ export const ENV = {
     process.env.NEXT_PUBLIC_APP_DESCRIPTION,
     "Interfaz para explorar y gestionar archivos del servidor remoto"
   ),
-  appVersion: readText(process.env.NEXT_PUBLIC_APP_VERSION, "0.1"),
+  appVersion: readText(process.env.NEXT_PUBLIC_APP_VERSION, "1.0.0"),
   locale: readText(process.env.NEXT_PUBLIC_LOCALE, "es"),
   viewerMaxWidth: readText(process.env.NEXT_PUBLIC_VIEWER_MAX_WIDTH, "56rem"),
   viewerMaxHeight: readText(process.env.NEXT_PUBLIC_VIEWER_MAX_HEIGHT, "85vh"),

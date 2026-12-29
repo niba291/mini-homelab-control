@@ -30,7 +30,7 @@ export default function SegmentedControl<T extends string>({
       role="group"
       aria-label={ariaLabel}
       className={cn(
-        "flex items-center rounded-md border border-border-control p-0.5",
+        "flex h-10 items-center rounded-full p-0.5",
         className
       )}
     >

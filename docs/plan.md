@@ -1,0 +1,1 @@
+Si quieres una terminal web que se comporte como una terminal Linux real, te recomendaría estudiar el segundo modelo utilizando una PTY (pseudo-terminal)

@@ -153,7 +153,7 @@ export default function ViewOptions({
         active={active}
         size="none"
         pill
-        className="relative h-10 w-10 px-0 text-sm shadow-sm hover:shadow md:h-auto md:w-auto md:px-4 md:py-2.5"
+        className="relative h-10 px-4 text-sm shadow-sm hover:shadow"
       >
         <span className="text-base leading-none">
           <Icon name="settings" />

@@ -288,7 +288,13 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
       if (target.closest("button, a, input, select, textarea")) {
         return;
       }
-      if (!selectionMode && target.closest("[role='button']")) {
+      const fileElement = target.closest<HTMLElement>("[data-file-path]");
+      if (fileElement) {
+        const itemPath = fileElement.dataset.filePath;
+        if (!selectionMode || (itemPath && selectedPaths.has(itemPath))) {
+          return;
+        }
+      } else if (!selectionMode && target.closest("[role='button']")) {
         return;
       }
 

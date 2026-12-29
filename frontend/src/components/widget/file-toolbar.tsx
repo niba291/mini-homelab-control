@@ -16,6 +16,7 @@ import ViewModeOptions, {
 } from "@/components/widget/view-mode-options";
 import { useSettings } from "@/hooks/use-settings";
 import { ICON_COLORS, type IconName } from "@/config/icons";
+import { cn } from "@/utils/cn";
 
 type OpenMenu = "new" | "mobile" | null;
 
@@ -113,10 +114,12 @@ export default function FileToolbar({
           variant="ghost"
           size="none"
           pill
-          active={selectionMode}
           aria-label={TEXT.files.selectMultiple}
           aria-pressed={selectionMode}
-          className="rounded-sm"
+          className={cn(
+            "h-10 w-10 px-0 text-base",
+            selectionMode && "bg-primary-soft text-primary-strong hover:bg-primary-soft"
+          )}
           onClick={onToggleSelectionMode}
         >
           <span className="leading-none"><Icon name="select" /></span>
@@ -139,15 +142,15 @@ export default function FileToolbar({
             aria-label={TEXT.button.new}
             aria-expanded={openMenu === "new"}
             aria-haspopup="true"
-            className="h-10 w-10 px-0 text-sm shadow-sm hover:shadow md:h-auto md:w-auto md:pl-4 md:pr-5 md:py-2.5"
+            className="h-10 px-4 text-sm shadow-sm hover:shadow"
             onClick={() =>
               setOpenMenu(openMenu === "new" ? null : "new")
             }
           >
-            <span className="text-primary text-lg leading-none">
+            <span className="text-base leading-none">
               <Icon name="add" />
             </span>
-            <span className="max-[801px]:hidden">{TEXT.button.new}</span>
+            <span>{TEXT.button.new}</span>
           </Button>
 
           {openMenu === "new" && (
@@ -176,13 +179,15 @@ export default function FileToolbar({
 
       <div className="relative flex items-center gap-2 md:hidden">
         <Button
-          variant="secondary"
-          active={selectionMode}
+          variant="ghost"
           size="none"
           pill
           aria-label={TEXT.files.selectMultiple}
           aria-pressed={selectionMode}
-          className="h-10 w-10 px-0 text-sm shadow-sm"
+          className={cn(
+            "h-10 w-10 px-0 text-base",
+            selectionMode && "bg-primary-soft text-primary-strong hover:bg-primary-soft"
+          )}
           onClick={onToggleSelectionMode}
         >
           <Icon name="select" />

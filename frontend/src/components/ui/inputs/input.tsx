@@ -20,7 +20,7 @@ interface InputProps
 
 const VARIANTS: Record<Exclude<InputVariant, "default">, string> = {
   search:
-    "w-full rounded-full border border-transparent bg-surface-muted py-2.5 pl-10 pr-4 text-sm text-foreground placeholder-muted focus:border-primary/40 focus:bg-surface focus:ring-2 focus:ring-primary/40",
+    "h-10 w-full rounded-full border border-transparent bg-surface-muted py-0 pl-10 pr-4 text-sm text-foreground placeholder-muted focus:border-primary/40 focus:bg-surface focus:ring-2 focus:ring-primary/40",
   file: "w-full cursor-pointer text-xs text-muted-strong file:mr-4 file:rounded-full file:border-0 file:bg-primary-soft file:px-4 file:py-1.5 file:text-sm file:font-medium file:text-primary-strong hover:file:bg-primary-soft/70",
 };
 

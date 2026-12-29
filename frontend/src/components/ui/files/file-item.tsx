@@ -133,7 +133,7 @@ export default function FileItem({
 
   return (
     <div
-      draggable={!selectionMode}
+      draggable={!selectionMode || isSelected}
       data-file-path={entry.path}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
