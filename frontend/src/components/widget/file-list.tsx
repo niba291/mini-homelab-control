@@ -96,7 +96,7 @@ export default function FileList({
     changeSelectionMode,
     selectedPaths,
     selectedEntries,
-    lasso,
+    lassoRef,
     surfaceRef,
     handleItemClick,
     handlePointerDown,
@@ -344,14 +344,16 @@ export default function FileList({
 
       <div
         ref={scrollContainerRef}
-        className={`flex-1 overflow-auto ${viewMode === "grid" ? "px-6" : ""} py-4`}
+        className="flex-1 overflow-auto"
       >
         {error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : (
           <div
             ref={surfaceRef}
-            className={`relative min-h-full overflow-hidden ${lasso ? "select-none" : ""}`}
+            className={`relative min-h-full overflow-hidden py-4 ${
+              viewMode === "grid" ? "px-6" : ""
+            }`}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -456,17 +458,11 @@ export default function FileList({
               ))}
             </div>
 
-            {lasso && (
-              <div
-                className="pointer-events-none absolute z-30 border border-primary bg-primary/10"
-                style={{
-                  left: lasso.left,
-                  top: lasso.top,
-                  width: lasso.width,
-                  height: lasso.height,
-                }}
-              />
-            )}
+            <div
+              ref={lassoRef}
+              className="pointer-events-none absolute z-30 border border-primary bg-primary/10"
+              style={{ display: "none" }}
+            />
 
             {loadingMore && (
               <div role="status" aria-live="polite">

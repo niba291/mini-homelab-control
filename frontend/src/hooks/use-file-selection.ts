@@ -26,11 +26,26 @@ interface DragState {
   active: boolean;
 }
 
+interface PointerPosition {
+  x: number;
+  y: number;
+}
+
+interface CachedItem {
+  path: string;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 const LASSO_THRESHOLD = 4;
+const AUTO_SCROLL_EDGE = 80;
+const AUTO_SCROLL_MAX = 20;
 
 function intersects(
   area: { left: number; top: number; right: number; bottom: number },
-  rect: DOMRect
+  rect: { left: number; top: number; right: number; bottom: number }
 ): boolean {
   return (
     area.left < rect.right &&
@@ -43,10 +58,14 @@ function intersects(
 export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
-  const [lasso, setLasso] = useState<LassoRect | null>(null);
   const [activePath, setActivePath] = useState(path);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const lassoRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
+  const pointerRef = useRef<PointerPosition | null>(null);
+  const itemsRef = useRef<CachedItem[]>([]);
+  const frameRef = useRef<number | null>(null);
+  const lastSelectionRef = useRef<Set<string> | null>(null);
   const suppressClickRef = useRef(false);
   const anchorRef = useRef<string | null>(null);
 
@@ -54,13 +73,51 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
     setActivePath(path);
     setSelectedPaths(new Set());
     setSelectionMode(false);
-    setLasso(null);
   }
+
+  const hideLasso = useCallback(() => {
+    const lasso = lassoRef.current;
+    if (lasso) lasso.style.display = "none";
+    surfaceRef.current?.classList.remove("select-none");
+  }, []);
 
   useEffect(() => {
     dragRef.current = null;
+    pointerRef.current = null;
     anchorRef.current = null;
-  }, [path]);
+    lastSelectionRef.current = null;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
+    hideLasso();
+  }, [path, hideLasso]);
+
+  const cacheItems = useCallback(() => {
+    const surface = surfaceRef.current;
+    if (!surface) return;
+    const surfaceRect = surface.getBoundingClientRect();
+    const items: CachedItem[] = [];
+    surface
+      .querySelectorAll<HTMLElement>("[data-file-path]")
+      .forEach((element) => {
+        const itemPath = element.dataset.filePath;
+        if (!itemPath) return;
+        const rect = element.getBoundingClientRect();
+        items.push({
+          path: itemPath,
+          left: rect.left - surfaceRect.left,
+          top: rect.top - surfaceRect.top,
+          right: rect.right - surfaceRect.left,
+          bottom: rect.bottom - surfaceRect.top,
+        });
+      });
+    itemsRef.current = items;
+  }, []);
+
+  useEffect(() => {
+    if (dragRef.current?.active) cacheItems();
+  }, [entries, cacheItems]);
 
   const clearSelection = useCallback(() => {
     setSelectionMode(false);
@@ -84,8 +141,8 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
   const changeSelectionMode = useCallback(
     (enabled: boolean) => {
       if (!enabled) {
-        clearSelection()
-      }else{
+        clearSelection();
+      } else {
         setSelectionMode(enabled);
       }
     },
@@ -141,14 +198,97 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
     [clearSelection, selectRange, selectedPaths.size, selectionMode, togglePath]
   );
 
+  const updateDrag = useCallback(() => {
+    const drag = dragRef.current;
+    const pointer = pointerRef.current;
+    const surface = surfaceRef.current;
+    if (!drag || !drag.active || !pointer || !surface) return;
+
+    const surfaceRect = surface.getBoundingClientRect();
+    const scroller = surface.parentElement;
+    if (scroller) {
+      const rect = scroller.getBoundingClientRect();
+      const y = pointer.y;
+      if (y < rect.top + AUTO_SCROLL_EDGE) {
+        const speed = Math.min(
+          AUTO_SCROLL_MAX,
+          Math.max(
+            4,
+            Math.round(
+              ((rect.top + AUTO_SCROLL_EDGE - y) / AUTO_SCROLL_EDGE) *
+                AUTO_SCROLL_MAX
+            )
+          )
+        );
+        scroller.scrollTop -= speed;
+      } else if (y > rect.bottom - AUTO_SCROLL_EDGE) {
+        const speed = Math.min(
+          AUTO_SCROLL_MAX,
+          Math.max(
+            4,
+            Math.round(
+              ((y - (rect.bottom - AUTO_SCROLL_EDGE)) / AUTO_SCROLL_EDGE) *
+                AUTO_SCROLL_MAX
+            )
+          )
+        );
+        scroller.scrollTop += speed;
+      }
+    }
+
+    const currentX = pointer.x - surfaceRect.left;
+    const currentY = pointer.y - surfaceRect.top;
+    const left = Math.min(drag.originX, currentX);
+    const top = Math.min(drag.originY, currentY);
+    const width = Math.abs(currentX - drag.originX);
+    const height = Math.abs(currentY - drag.originY);
+
+    const lasso = lassoRef.current;
+    if (lasso) {
+      lasso.style.display = "block";
+      lasso.style.left = `${left}px`;
+      lasso.style.top = `${top}px`;
+      lasso.style.width = `${width}px`;
+      lasso.style.height = `${height}px`;
+    }
+
+    const area = {
+      left,
+      top,
+      right: left + width,
+      bottom: top + height,
+    };
+    const next = new Set(drag.additive ? drag.base : []);
+    for (const item of itemsRef.current) {
+      if (intersects(area, item)) next.add(item.path);
+    }
+
+    const previous = lastSelectionRef.current;
+    let same = false;
+    if (previous && previous.size === next.size) {
+      same = true;
+      for (const itemPath of next) {
+        if (!previous.has(itemPath)) {
+          same = false;
+          break;
+        }
+      }
+    }
+    if (!same) {
+      lastSelectionRef.current = next;
+      setSelectedPaths(next);
+    }
+  }, []);
+
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
       if (event.button !== 0 || event.pointerType === "touch") return;
 
       const target = event.target as HTMLElement;
-      if (
-        target.closest("button, a, input, select, textarea, [role='button']")
-      ) {
+      if (target.closest("button, a, input, select, textarea")) {
+        return;
+      }
+      if (!selectionMode && target.closest("[role='button']")) {
         return;
       }
 
@@ -166,9 +306,11 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
         base: new Set(selectedPaths),
         active: false,
       };
+      pointerRef.current = { x: event.clientX, y: event.clientY };
+      lastSelectionRef.current = null;
       surface.setPointerCapture(event.pointerId);
     },
-    [selectedPaths]
+    [selectedPaths, selectionMode]
   );
 
   const handlePointerMove = useCallback(
@@ -177,6 +319,8 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
       const surface = surfaceRef.current;
       if (!drag || !surface || drag.pointerId !== event.pointerId) return;
 
+      pointerRef.current = { x: event.clientX, y: event.clientY };
+
       if (!drag.active) {
         const distance = Math.hypot(
           event.clientX - drag.startX,
@@ -184,41 +328,24 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
         );
         if (distance < LASSO_THRESHOLD) return;
         drag.active = true;
+        cacheItems();
+        surface.classList.add("select-none");
+        setSelectionMode(entries.length > 0);
+        const tick = () => {
+          const current = dragRef.current;
+          if (!current || !current.active) {
+            frameRef.current = null;
+            return;
+          }
+          updateDrag();
+          frameRef.current = requestAnimationFrame(tick);
+        };
+        frameRef.current = requestAnimationFrame(tick);
       }
 
       event.preventDefault();
-
-      const rect = surface.getBoundingClientRect();
-      const currentX = event.clientX - rect.left;
-      const currentY = event.clientY - rect.top;
-      setLasso({
-        left: Math.min(drag.originX, currentX),
-        top: Math.min(drag.originY, currentY),
-        width: Math.abs(currentX - drag.originX),
-        height: Math.abs(currentY - drag.originY),
-      });
-
-      const area = {
-        left: Math.min(drag.startX, event.clientX),
-        top: Math.min(drag.startY, event.clientY),
-        right: Math.max(drag.startX, event.clientX),
-        bottom: Math.max(drag.startY, event.clientY),
-      };
-
-      const next = new Set(drag.additive ? drag.base : []);
-      surface
-        .querySelectorAll<HTMLElement>("[data-file-path]")
-        .forEach((element) => {
-          const itemPath = element.dataset.filePath;
-          if (!itemPath) return;
-          if (intersects(area, element.getBoundingClientRect())) {
-            next.add(itemPath);
-          }
-        });
-      setSelectedPaths(next);
-      setSelectionMode(entries.length > 0);
     },
-    [entries]
+    [cacheItems, entries.length, updateDrag]
   );
 
   const handlePointerUp = useCallback(
@@ -227,6 +354,13 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
       if (!drag || drag.pointerId !== event.pointerId) return;
 
       dragRef.current = null;
+      pointerRef.current = null;
+      lastSelectionRef.current = null;
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+
       const surface = surfaceRef.current;
       if (surface?.hasPointerCapture(event.pointerId)) {
         surface.releasePointerCapture(event.pointerId);
@@ -234,13 +368,13 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
 
       if (!drag.active) return;
 
-      setLasso(null);
+      hideLasso();
       suppressClickRef.current = true;
       window.setTimeout(() => {
         suppressClickRef.current = false;
       }, 0);
     },
-    []
+    [hideLasso]
   );
 
   const shouldSuppressClick = useCallback(() => {
@@ -259,7 +393,7 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
     changeSelectionMode,
     selectedPaths,
     selectedEntries,
-    lasso,
+    lassoRef,
     surfaceRef,
     handleItemClick,
     handlePointerDown,
