@@ -220,6 +220,12 @@ export const TEXT = {
     },
     appearance: "Apariencia",
     themeHint: "Elige cómo se ve la interfaz.",
+    fileDefaults: "Filtros y orden",
+    fileDefaultsHint:
+      "Valores iniciales al abrir o recargar la página. Los cambios en la barra duran solo la sesión.",
+    defaultFilter: "Filtro de tipo",
+    defaultSort: "Ordenar por",
+    defaultShowHidden: "Mostrar ocultos",
     themes: {
       system: "Sistema",
       light: "Claro",

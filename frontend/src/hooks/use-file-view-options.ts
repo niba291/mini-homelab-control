@@ -1,55 +1,65 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ENV } from "@/config/env";
+import { useSettings } from "@/hooks/use-settings";
 import { FileTypeFilter } from "@/utils/media";
 
 const VIEW_OPTIONS_KEY = `${ENV.storagePrefix}:view-options`;
 
 interface StoredViewOptions {
-  showHidden: boolean;
-  typeFilter: FileTypeFilter;
   viewMode: "list" | "grid";
 }
 
-function readStoredViewOptions(): Partial<StoredViewOptions> | null {
+let sessionShowHidden: boolean | null = null;
+let sessionTypeFilter: FileTypeFilter | null = null;
+
+function readStoredViewMode(): "list" | "grid" | null {
   try {
     const raw = window.localStorage.getItem(VIEW_OPTIONS_KEY);
-    return raw ? (JSON.parse(raw) as Partial<StoredViewOptions>) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredViewOptions>;
+    return parsed.viewMode === "list" || parsed.viewMode === "grid"
+      ? parsed.viewMode
+      : null;
   } catch {
     return null;
   }
 }
 
-function writeStoredViewOptions(options: StoredViewOptions) {
+function writeStoredViewMode(viewMode: "list" | "grid") {
   try {
-    window.localStorage.setItem(VIEW_OPTIONS_KEY, JSON.stringify(options));
+    window.localStorage.setItem(
+      VIEW_OPTIONS_KEY,
+      JSON.stringify({ viewMode })
+    );
   } catch {
     return;
   }
 }
 
 export function useFileViewOptions() {
-  const [showHidden, setShowHidden] = useState(ENV.showHidden);
-  const [typeFilter, setTypeFilter] = useState<FileTypeFilter>(ENV.typeFilter);
+  const { settings } = useSettings();
+  const initialSettings = useRef(settings);
+  const [showHidden, setShowHiddenState] = useState(
+    () => sessionShowHidden ?? false
+  );
+  const [typeFilter, setTypeFilterState] = useState<FileTypeFilter>(
+    () => sessionTypeFilter ?? "all"
+  );
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const stored = readStoredViewOptions();
-      if (stored) {
-        if (typeof stored.showHidden === "boolean") {
-          setShowHidden(stored.showHidden);
-        }
-        if (stored.typeFilter) {
-          setTypeFilter(stored.typeFilter);
-        }
-        if (stored.viewMode === "list" || stored.viewMode === "grid") {
-          setViewMode(stored.viewMode);
-        }
+      if (sessionShowHidden === null) {
+        setShowHiddenState(initialSettings.current.defaultShowHidden);
       }
-
+      if (sessionTypeFilter === null) {
+        setTypeFilterState(initialSettings.current.defaultTypeFilter);
+      }
+      const storedMode = readStoredViewMode();
+      if (storedMode) setViewMode(storedMode);
       setLoaded(true);
     }, 0);
 
@@ -58,8 +68,18 @@ export function useFileViewOptions() {
 
   useEffect(() => {
     if (!loaded) return;
-    writeStoredViewOptions({ showHidden, typeFilter, viewMode });
-  }, [showHidden, typeFilter, viewMode, loaded]);
+    writeStoredViewMode(viewMode);
+  }, [viewMode, loaded]);
+
+  const setShowHidden = (value: boolean) => {
+    sessionShowHidden = value;
+    setShowHiddenState(value);
+  };
+
+  const setTypeFilter = (value: FileTypeFilter) => {
+    sessionTypeFilter = value;
+    setTypeFilterState(value);
+  };
 
   return {
     showHidden,

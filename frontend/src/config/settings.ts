@@ -4,12 +4,18 @@ import {
   DEFAULT_COLOR_SETTINGS,
   readStoredColors,
 } from "@/config/colors";
+import { isFileSortField, isFileTypeFilter } from "@/config/file-options";
+import type { FileSortField } from "@/utils/api";
+import type { FileTypeFilter } from "@/utils/media";
 
 export type ThemeMode = "system" | "light" | "dark";
 
 export interface Settings {
   theme: ThemeMode;
   colors: ColorSettings;
+  defaultTypeFilter: FileTypeFilter;
+  defaultShowHidden: boolean;
+  defaultSortField: FileSortField;
   keyboardNavigation: boolean;
   swipeNavigation: boolean;
   terminalShortcuts: boolean;
@@ -18,6 +24,9 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   colors: DEFAULT_COLOR_SETTINGS,
+  defaultTypeFilter: "all",
+  defaultShowHidden: false,
+  defaultSortField: "name",
   keyboardNavigation: true,
   swipeNavigation: true,
   terminalShortcuts: true,
@@ -41,6 +50,16 @@ export function readStoredSettings(): Settings {
     return {
       theme: isThemeMode(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme,
       colors: readStoredColors(parsed.colors),
+      defaultTypeFilter: isFileTypeFilter(parsed.defaultTypeFilter)
+        ? parsed.defaultTypeFilter
+        : DEFAULT_SETTINGS.defaultTypeFilter,
+      defaultShowHidden:
+        typeof parsed.defaultShowHidden === "boolean"
+          ? parsed.defaultShowHidden
+          : DEFAULT_SETTINGS.defaultShowHidden,
+      defaultSortField: isFileSortField(parsed.defaultSortField)
+        ? parsed.defaultSortField
+        : DEFAULT_SETTINGS.defaultSortField,
       keyboardNavigation:
         typeof parsed.keyboardNavigation === "boolean"
           ? parsed.keyboardNavigation

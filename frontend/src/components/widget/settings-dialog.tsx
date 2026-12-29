@@ -11,6 +11,7 @@ import {
 } from "@/config/shortcuts";
 import { Button } from "@/components/ui/buttons";
 import { ICON_COLORS } from "@/config/icons";
+import { FILE_FILTERS, FILE_SORT_FIELDS } from "@/config/file-options";
 import Icon from "@/components/ui/icon";
 import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
@@ -186,6 +187,92 @@ export default function SettingsDialog() {
                       </Button>
                     );
                   })}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-border p-4">
+                <SectionLabel>{TEXT.settings.fileDefaults}</SectionLabel>
+                <p className="mt-1 text-xs text-muted">
+                  {TEXT.settings.fileDefaultsHint}
+                </p>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <p className="mb-1.5 text-xs font-medium text-muted-strong">
+                      {TEXT.settings.defaultFilter}
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {FILE_FILTERS.map((filter) => {
+                        const active =
+                          settings.defaultTypeFilter === filter.value;
+                        return (
+                          <Button
+                            key={filter.value}
+                            variant="secondary"
+                            size="none"
+                            active={active}
+                            aria-pressed={active}
+                            className="justify-start gap-2 rounded-lg px-2.5 py-1.5 text-xs"
+                            onClick={() =>
+                              updateSetting("defaultTypeFilter", filter.value)
+                            }
+                          >
+                            <span className="text-sm leading-none">
+                              <Icon
+                                name={filter.icon}
+                                className={ICON_COLORS[filter.icon]}
+                              />
+                            </span>
+                            {filter.label}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="mb-1.5 text-xs font-medium text-muted-strong">
+                      {TEXT.settings.defaultSort}
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {FILE_SORT_FIELDS.map((field) => {
+                        const active =
+                          settings.defaultSortField === field.value;
+                        return (
+                          <Button
+                            key={field.value}
+                            variant="secondary"
+                            size="none"
+                            active={active}
+                            aria-pressed={active}
+                            className="justify-center rounded-lg px-2 py-1.5 text-xs"
+                            onClick={() =>
+                              updateSetting("defaultSortField", field.value)
+                            }
+                          >
+                            {field.label}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+                    <div className="min-w-0">
+                      <p className="text-sm text-foreground">
+                        {TEXT.settings.defaultShowHidden}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-muted">
+                        {TEXT.viewOptions.hiddenHint}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={settings.defaultShowHidden}
+                      label={TEXT.settings.defaultShowHidden}
+                      onCheckedChange={(value) =>
+                        updateSetting("defaultShowHidden", value)
+                      }
+                    />
+                  </div>
                 </div>
               </section>
 

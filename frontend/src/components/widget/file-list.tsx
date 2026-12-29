@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/ui/feedback";
 import { FileListSkeleton } from "@/components/ui/files";
 import { getMediaType } from "@/utils/media";
 import { TEXT } from "@/config/texts";
+import { FILE_SORT_FIELDS } from "@/config/file-options";
 import { buildBreadcrumbs, getParentPath } from "@/utils/paths";
 import { FILE_ENTRIES_MIME } from "@/utils/drag";
 import { useFileListing } from "@/hooks/use-file-listing";
@@ -19,7 +20,7 @@ import { useFileActions } from "@/hooks/use-file-actions";
 import { useFileMove } from "@/hooks/use-file-move";
 import { useContextMenu } from "@/hooks/use-context-menu";
 import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
-import { useFileSort, type FileSortField } from "@/hooks/use-file-sort";
+import { useFileSort } from "@/hooks/use-file-sort";
 import FileSortHeader from "@/components/widget/file-sort-header";
 import FileListHeader from "@/components/widget/file-list-header";
 import FileClipboardBanner from "@/components/widget/file-clipboard-banner";
@@ -39,12 +40,6 @@ interface FileListProps {
   onNavigate: (path: string) => void;
   onFileSelect: (entry: FileEntry, mediaEntries: FileEntry[]) => void;
 }
-
-const SORT_FIELDS: { field: FileSortField; label: string }[] = [
-  { field: "name", label: TEXT.label.name },
-  { field: "size", label: TEXT.label.size },
-  { field: "date", label: TEXT.label.modified },
-];
 
 export default function FileList({
   path,
@@ -372,10 +367,10 @@ export default function FileList({
           >
             {viewMode === "list" && (
               <div className="hidden md:grid md:grid-cols-[1fr_110px_190px_40px] gap-4 px-4 py-2.5 border-b border-border-subtle">
-                {SORT_FIELDS.map(({ field, label }) => (
+                {FILE_SORT_FIELDS.map(({ value, label }) => (
                   <FileSortHeader
-                    key={field}
-                    field={field}
+                    key={value}
+                    field={value}
                     label={label}
                     activeField={sort.field}
                     direction={sort.direction}
@@ -394,10 +389,10 @@ export default function FileList({
               <span className="mr-1 text-[11px] text-muted">
                 {TEXT.label.sortBy}
               </span>
-              {SORT_FIELDS.map(({ field, label }) => (
+              {FILE_SORT_FIELDS.map(({ value, label }) => (
                 <FileSortHeader
-                  key={field}
-                  field={field}
+                  key={value}
+                  field={value}
                   label={label}
                   activeField={sort.field}
                   direction={sort.direction}

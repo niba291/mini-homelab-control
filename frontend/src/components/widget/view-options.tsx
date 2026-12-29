@@ -7,23 +7,12 @@ import { cn } from "@/utils/cn";
 import { Button, ListItem } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
 import { ICON_COLORS } from "@/config/icons";
+import { FILE_FILTERS } from "@/config/file-options";
 import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
 import { MenuPanel } from "@/components/ui/overlays";
 import { Dot } from "@/components/ui/feedback";
 import { useSettings } from "@/hooks/use-settings";
-import type { IconName } from "@/config/icons";
-
-const FILTERS: { value: FileTypeFilter; label: string; icon: IconName }[] = [
-  { value: "all", label: TEXT.viewOptions.filters.all, icon: "all" },
-  { value: "folder", label: TEXT.viewOptions.filters.folder, icon: "folder" },
-  { value: "image", label: TEXT.viewOptions.filters.image, icon: "image" },
-  { value: "video", label: TEXT.viewOptions.filters.video, icon: "video" },
-  { value: "audio", label: TEXT.viewOptions.filters.audio, icon: "audio" },
-  { value: "document", label: TEXT.viewOptions.filters.document, icon: "document" },
-  { value: "code", label: TEXT.viewOptions.filters.code, icon: "code" },
-  { value: "other", label: TEXT.viewOptions.filters.other, icon: "other" },
-];
 
 interface ViewOptionsProps {
   showHidden: boolean;
@@ -65,7 +54,7 @@ export function ViewOptionsContent({
       </SectionLabel>
 
       <div className="px-2 pb-1">
-        {FILTERS.map((filter) => {
+        {FILE_FILTERS.map((filter) => {
           const selected = typeFilter === filter.value;
           return (
             <ListItem
