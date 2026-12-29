@@ -215,8 +215,8 @@ export const TEXT = {
       backgroundNone: "Sin fondo",
       backgroundImage: "Imagen personalizada",
       backgroundImageHint:
-        "URL o ruta de imagen. Al escribir una se usará como fondo.",
-      backgroundImagePlaceholder: "https://… o /api/files/content?path=…",
+        "URL de imagen o ruta del explorador. Al escribir una se usará como fondo.",
+      backgroundImagePlaceholder: "https://… o /Pictures/fondo.jpg",
       glass: "Efecto glass",
       glassHint: "Superficies translúcidas con desenfoque sobre el fondo.",
       fields: {

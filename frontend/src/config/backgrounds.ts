@@ -64,6 +64,50 @@ export function isBackgroundPresetId(
   return BACKGROUND_PRESETS.some((preset) => preset.id === value);
 }
 
+export function resolveImageBackground(
+  value: string,
+  theme: ColorMode
+): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  let url = trimmed;
+  const isExternal =
+    /^(https?:|data:|blob:)/i.test(trimmed) || trimmed.startsWith("//");
+
+  if (!isExternal && !trimmed.startsWith("/api/")) {
+    const filePath = trimmed.startsWith("file://")
+      ? trimmed.slice("file://".length)
+      : trimmed;
+    url = `/api/files/content?path=${encodeURIComponent(filePath)}`;
+  } else if (trimmed.startsWith("/api/files/content")) {
+    const queryIndex = trimmed.indexOf("?");
+    if (queryIndex !== -1) {
+      const base = trimmed.slice(0, queryIndex);
+      const params = new URLSearchParams(trimmed.slice(queryIndex + 1));
+      const rawPath = params.get("path");
+      if (rawPath !== null) {
+        let decoded = rawPath;
+        try {
+          decoded = decodeURIComponent(rawPath);
+        } catch {
+          decoded = rawPath;
+        }
+        params.set("path", decoded);
+        url = `${base}?${params.toString()}`;
+      }
+    }
+  }
+
+  const overlay =
+    theme === "dark" ? "rgba(9, 9, 11, 0.65)" : "rgba(255, 255, 255, 0.55)";
+  const escaped = url
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/[\r\n]/g, "");
+  return `linear-gradient(${overlay}, ${overlay}), url("${escaped}")`;
+}
+
 export function resolveBackgroundImage(
   mode: BackgroundMode,
   presetId: BackgroundPresetId,
@@ -76,11 +120,7 @@ export function resolveBackgroundImage(
   }
 
   if (mode === "image") {
-    const url = imageUrl.trim();
-    if (!url) return null;
-    const overlay =
-      theme === "dark" ? "rgba(9, 9, 11, 0.65)" : "rgba(255, 255, 255, 0.55)";
-    return `linear-gradient(${overlay}, ${overlay}), url(${JSON.stringify(url)})`;
+    return resolveImageBackground(imageUrl, theme);
   }
 
   return null;

@@ -10,6 +10,7 @@ import {
   BackgroundPresetId,
   isBackgroundMode,
   isBackgroundPresetId,
+  resolveImageBackground,
 } from "@/config/backgrounds";
 import { isFileSortField, isFileTypeFilter } from "@/config/file-options";
 import type { FileSortField } from "@/utils/api";
@@ -122,5 +123,5 @@ export function buildThemeScript(): string {
     SETTINGS_STORAGE_KEY
   )});var theme="system";var colors=null;var glass=false;var backgroundMode="none";var backgroundPreset="";var backgroundImage="";if(raw){var parsed=JSON.parse(raw);if(parsed&&typeof parsed.theme==="string")theme=parsed.theme;if(parsed&&parsed.colors)colors=parsed.colors;if(parsed&&parsed.glass===true)glass=true;if(parsed&&typeof parsed.backgroundMode==="string")backgroundMode=parsed.backgroundMode;if(parsed&&typeof parsed.backgroundPreset==="string")backgroundPreset=parsed.backgroundPreset;if(parsed&&typeof parsed.backgroundImage==="string")backgroundImage=parsed.backgroundImage}if(theme!=="light"&&theme!=="dark"){theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var root=document.documentElement;root.setAttribute("data-theme",theme);if(glass)root.setAttribute("data-glass","true");var bg="";if(backgroundMode==="preset"){var presets=${JSON.stringify(
     presets
-  )};var item=presets[backgroundPreset];if(item&&item[theme])bg=item[theme]}else if(backgroundMode==="image"&&backgroundImage.trim()){var overlay=theme==="dark"?"rgba(9, 9, 11, 0.65)":"rgba(255, 255, 255, 0.55)";bg="linear-gradient("+overlay+", "+overlay+"), url("+JSON.stringify(backgroundImage.trim())+")"}if(bg){root.style.setProperty("--app-background-image",bg);root.setAttribute("data-background","true")}if(colors&&colors[theme]){var overrides=colors[theme];for(var key in overrides){if(/^[a-z-]+$/.test(key)&&/^#[0-9a-fA-F]{6}$/.test(overrides[key]))root.style.setProperty("--"+key,overrides[key])}}}catch(e){}})()`;
+  )};var item=presets[backgroundPreset];if(item&&item[theme])bg=item[theme]}else if(backgroundMode==="image"){bg=(${resolveImageBackground.toString()})(backgroundImage,theme)||""}if(bg){root.style.setProperty("--app-background-image",bg);root.setAttribute("data-background","true")}if(colors&&colors[theme]){var overrides=colors[theme];for(var key in overrides){if(/^[a-z-]+$/.test(key)&&/^#[0-9a-fA-F]{6}$/.test(overrides[key]))root.style.setProperty("--"+key,overrides[key])}}}catch(e){}})()`;
 }
