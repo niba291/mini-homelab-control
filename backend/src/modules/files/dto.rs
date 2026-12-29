@@ -74,6 +74,20 @@ impl From<list::DirEntry> for FileEntry {
 }
 
 #[derive(Serialize)]
+pub(super) struct FileInfoResponse {
+    pub(super) name: String,
+    pub(super) path: String,
+    pub(super) real_path: String,
+    pub(super) is_dir: bool,
+    pub(super) size: u64,
+    pub(super) modified: Option<u64>,
+    pub(super) created: Option<u64>,
+    pub(super) accessed: Option<u64>,
+    pub(super) mime_type: String,
+    pub(super) extension: Option<String>,
+}
+
+#[derive(Serialize)]
 pub(super) struct UploadResponse {
     pub(super) path: String,
     pub(super) size: u64,

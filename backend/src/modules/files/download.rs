@@ -91,7 +91,7 @@ pub(super) async fn seek_and_take(
     Ok(file.take(range.len()))
 }
 
-fn content_type(path: &Path) -> &'static str {
+pub(super) fn content_type(path: &Path) -> &'static str {
     let extension = path
         .extension()
         .and_then(|ext| ext.to_str())

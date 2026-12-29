@@ -3,6 +3,7 @@ pub mod routes;
 mod delete;
 mod download;
 mod dto;
+mod info;
 mod list;
 mod mkdir;
 mod path;

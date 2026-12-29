@@ -16,10 +16,11 @@ use crate::{core::error::AppError, state::AppState};
 use super::{
     delete, download,
     dto::{
-        DeleteQuery, DeleteResponse, FileEntry, ListQuery, ListResponse, MkdirResponse, PathQuery,
-        RenameQuery, RenameResponse, ThumbnailQuery, UploadQuery, UploadResponse,
+        DeleteQuery, DeleteResponse, FileEntry, FileInfoResponse, ListQuery, ListResponse,
+        MkdirResponse, PathQuery, RenameQuery, RenameResponse, ThumbnailQuery, UploadQuery,
+        UploadResponse,
     },
-    list::{self, Pagination, Sort},
+    info, list::{self, Pagination, Sort},
     mkdir,
     range::{self, RangeSelection},
     rename, thumbnail, upload, watch,
@@ -91,6 +92,31 @@ async fn list_dir(
         page: outcome.page,
         page_size: outcome.page_size,
         has_more: outcome.has_more,
+    }))
+}
+
+async fn file_info(
+    State(state): State<AppState>,
+    Query(query): Query<PathQuery>,
+) -> Result<Json<FileInfoResponse>, AppError> {
+    let path = require_query(query.path.as_deref(), "path")?;
+    let path = visible_path(&state, path)?;
+    let outcome = info::info(state.root(), &path).await?;
+
+    Ok(Json(FileInfoResponse {
+        name: outcome.name,
+        path: state
+            .visible_path(Path::new(&outcome.path))
+            .to_string_lossy()
+            .into_owned(),
+        real_path: outcome.path,
+        is_dir: outcome.is_dir,
+        size: outcome.size,
+        modified: outcome.modified,
+        created: outcome.created,
+        accessed: outcome.accessed,
+        mime_type: outcome.mime_type,
+        extension: outcome.extension,
     }))
 }
 
@@ -349,6 +375,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_dir).delete(delete_entry))
         .route("/content", get(download_file).put(upload_file))
+        .route("/info", get(file_info))
         .route("/mkdir", post(make_dir))
         .route("/rename", post(rename_entry))
         .route("/thumbnail/video", get(thumbnail_video))
