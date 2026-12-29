@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileEntry, FileSort, ListResponse, listFiles } from "@/utils/api";
+import { filesWatchSocketUrl } from "@/utils/files-watch";
 import { TEXT } from "@/config/texts";
 
 export const FILE_PAGE_SIZE = 400;
@@ -230,6 +231,52 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
       }
     }
   }, []);
+
+  useEffect(() => {
+    let socket: WebSocket | null = null;
+    let reconnectTimer: number | null = null;
+    let reloadTimer: number | null = null;
+    let disposed = false;
+
+    const scheduleReload = () => {
+      if (reloadTimer !== null) window.clearTimeout(reloadTimer);
+      reloadTimer = window.setTimeout(() => {
+        reloadTimer = null;
+        void reload();
+      }, 250);
+    };
+
+    const connect = () => {
+      if (disposed) return;
+      socket = new WebSocket(filesWatchSocketUrl(path));
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(String(event.data)) as { type?: string };
+          if (data.type === "change") scheduleReload();
+        } catch {
+          return;
+        }
+      };
+      socket.onclose = () => {
+        socket = null;
+        if (!disposed) {
+          reconnectTimer = window.setTimeout(connect, 2000);
+        }
+      };
+      socket.onerror = () => {
+        socket?.close();
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (reloadTimer !== null) window.clearTimeout(reloadTimer);
+      socket?.close();
+    };
+  }, [path, reload]);
 
   return {
     entries,
