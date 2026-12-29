@@ -308,7 +308,6 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
       };
       pointerRef.current = { x: event.clientX, y: event.clientY };
       lastSelectionRef.current = null;
-      surface.setPointerCapture(event.pointerId);
     },
     [selectedPaths, selectionMode]
   );
@@ -328,6 +327,7 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
         );
         if (distance < LASSO_THRESHOLD) return;
         drag.active = true;
+        surface.setPointerCapture(event.pointerId);
         cacheItems();
         surface.classList.add("select-none");
         setSelectionMode(entries.length > 0);
