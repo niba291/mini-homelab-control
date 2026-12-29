@@ -15,6 +15,8 @@ interface FileItemProps {
   onClickEntry?: (entry: FileEntry, event: React.MouseEvent) => void;
   onRequestMenu?: (entry: FileEntry, x: number, y: number) => void;
   onDropEntries?: (entries: FileEntry[], target: FileEntry) => void;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
   isCut?: boolean;
   isSelected?: boolean;
   selectionMode?: boolean;
@@ -28,6 +30,8 @@ export default function FileItem({
   onClickEntry,
   onRequestMenu,
   onDropEntries,
+  onDragStart,
+  onDragEnd,
   isCut = false,
   isSelected = false,
   selectionMode = false,
@@ -36,6 +40,7 @@ export default function FileItem({
 }: FileItemProps) {
   const isDir = entry.is_dir;
   const [isDragging, setIsDragging] = useState(false);
+  const [dragCount, setDragCount] = useState(1);
   const [isDropTarget, setIsDropTarget] = useState(false);
 
   const handleClick = (e: React.MouseEvent) => {
@@ -63,16 +68,42 @@ export default function FileItem({
   };
 
   const handleDragStart = (e: React.DragEvent) => {
-    setDragEntries(
-      e.dataTransfer,
-      isSelected && selectedEntries.length > 0 ? selectedEntries : [entry]
-    );
+    const entries =
+      isSelected && selectedEntries.length > 0 ? selectedEntries : [entry];
+    setDragEntries(e.dataTransfer, entries);
+    setDragCount(entries.length);
+    if (entries.length > 1) {
+      onDragStart?.();
+      const source = e.currentTarget as HTMLElement;
+      const rect = source.getBoundingClientRect();
+      const ghost = source.cloneNode(true) as HTMLElement;
+      ghost.style.position = "fixed";
+      ghost.style.top = "-1000px";
+      ghost.style.left = "-1000px";
+      ghost.style.width = `${rect.width}px`;
+      ghost.style.contentVisibility = "visible";
+      ghost.style.opacity = "0.85";
+      const badge = document.createElement("span");
+      badge.textContent = String(entries.length);
+      badge.style.cssText =
+        "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;display:inline-flex;align-items:center;justify-content:center;min-width:1.75rem;height:1.75rem;padding:0 0.5rem;border-radius:9999px;background:var(--primary-solid,#2563eb);color:var(--primary-foreground,#fff);font-size:0.75rem;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,0.3);";
+      ghost.appendChild(badge);
+      document.body.appendChild(ghost);
+      e.dataTransfer.setDragImage(
+        ghost,
+        e.clientX - rect.left,
+        e.clientY - rect.top
+      );
+      window.setTimeout(() => ghost.remove(), 0);
+    }
     setIsDragging(true);
   };
 
   const handleDragEnd = () => {
     setIsDragging(false);
+    setDragCount(1);
     setIsDropTarget(false);
+    onDragEnd?.();
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -111,7 +142,7 @@ export default function FileItem({
       onDrop={handleDrop}
       className={cn(
         viewMode === "list"
-          ? "grid grid-cols-[1fr_40px] md:grid-cols-[1fr_110px_190px_40px] gap-3 md:gap-4 px-4 py-2.5 items-center border-b border-border-subtle hover:bg-surface-hover cursor-pointer transition-colors group"
+          ? "relative grid grid-cols-[1fr_40px] md:grid-cols-[1fr_110px_190px_40px] gap-3 md:gap-4 px-4 py-2.5 items-center border-b border-border-subtle hover:bg-surface-hover cursor-pointer transition-colors group"
           : "relative flex min-w-0 flex-col gap-2 rounded-md border border-border-subtle p-2.5 hover:bg-surface-hover cursor-pointer transition-colors group",
         isSelected &&
           (viewMode === "list"
@@ -139,6 +170,11 @@ export default function FileItem({
       aria-label={entry.name}
       aria-pressed={selectionMode ? isSelected : undefined}
     >
+      {isDragging && dragCount > 1 && (
+        <span className="pointer-events-none absolute left-1/2 top-1/2 z-30 inline-flex min-w-7 items-center justify-center rounded-full bg-primary-solid px-2 py-1 text-xs font-bold text-primary-foreground shadow-lg -translate-x-1/2 -translate-y-1/2">
+          {dragCount}
+        </span>
+      )}
       {viewMode === "list" ? (
         <>
           <div className="flex min-w-0 items-center gap-3">

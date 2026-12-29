@@ -52,6 +52,7 @@ export default function FileList({
 }: FileListProps) {
   const { sort, toggleSort } = useFileSort();
   const [searchState, setSearchState] = useState({ path: "", value: "" });
+  const [draggingSelection, setDraggingSelection] = useState(false);
   const search = searchState.path === path ? searchState.value : "";
   const setSearch = (value: string) => setSearchState({ path, value });
   const {
@@ -380,7 +381,12 @@ export default function FileList({
                   }}
                   onRequestMenu={openEntryMenu}
                   onDropEntries={dropEntriesOnFolder}
-                  isCut={clipboard?.some((item) => item.path === entry.path)}
+                  onDragStart={() => setDraggingSelection(true)}
+                  onDragEnd={() => setDraggingSelection(false)}
+                  isCut={
+                    clipboard?.some((item) => item.path === entry.path) ||
+                    (draggingSelection && selectedPaths.has(entry.path))
+                  }
                   isSelected={selectedPaths.has(entry.path)}
                   selectionMode={selectionMode}
                   selectedEntries={selectedEntries}
