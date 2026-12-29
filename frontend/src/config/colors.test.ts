@@ -4,6 +4,7 @@ import {
   colorFieldValue,
   COLOR_PRESETS,
   DEFAULT_COLOR_SETTINGS,
+  glassOverrides,
   readStoredColors,
   setColorField,
 } from "@/config/colors";
@@ -51,5 +52,22 @@ describe("color settings", () => {
     expect(colors.light).toEqual({ primary: "#abcdef" });
     expect(colors.dark).toEqual({ surface: "#111111" });
     expect(readStoredColors(null)).toEqual({ light: {}, dark: {} });
+  });
+
+  it("builds translucent glass surfaces from custom colors", () => {
+    const custom = setColorField(
+      DEFAULT_COLOR_SETTINGS,
+      "light",
+      "surface",
+      "#336699"
+    );
+    const glass = glassOverrides(custom.light, "light");
+
+    expect(glass.canvas).toBe("transparent");
+    expect(glass.surface).toBe("rgba(51, 102, 153, 0.72)");
+    expect(glass.field).toBe("rgba(51, 102, 153, 0.58)");
+    expect(glassOverrides({}, "dark").surface).toBe(
+      "rgba(24, 24, 27, 0.62)"
+    );
   });
 });

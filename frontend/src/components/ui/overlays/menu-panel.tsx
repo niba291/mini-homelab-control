@@ -30,7 +30,12 @@ const MenuPanel = forwardRef<HTMLDivElement, MenuPanelProps>(function MenuPanel(
   return (
     <div
       ref={ref}
-      className={cn(TONES[tone], ELEVATIONS[elevation], className)}
+      className={cn(
+        TONES[tone],
+        ELEVATIONS[elevation],
+        tone === "surface" && "glass-panel",
+        className
+      )}
       {...props}
     />
   );

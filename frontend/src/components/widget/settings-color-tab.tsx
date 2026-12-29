@@ -2,6 +2,10 @@
 
 import { TEXT } from "@/config/texts";
 import {
+  BACKGROUND_PRESETS,
+  resolveBackgroundImage,
+} from "@/config/backgrounds";
+import {
   COLOR_FIELD_KEYS,
   COLOR_PRESETS,
   ColorFieldKey,
@@ -11,8 +15,10 @@ import {
 } from "@/config/colors";
 import { useSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/buttons";
+import { Input } from "@/components/ui/inputs";
 import Icon from "@/components/ui/icon";
 import SectionLabel from "@/components/ui/section-label";
+import Switch from "@/components/ui/switch";
 import { cn } from "@/utils/cn";
 
 export default function SettingsColorTab() {
@@ -78,6 +84,118 @@ export default function SettingsColorTab() {
               </label>
             );
           })}
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-border p-4">
+        <SectionLabel>{TEXT.settings.colors.background}</SectionLabel>
+        <p className="mt-1 text-xs text-muted">
+          {TEXT.settings.colors.backgroundHint}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            aria-pressed={settings.backgroundMode === "none"}
+            onClick={() =>
+              updateSetting("backgroundMode", "none")
+            }
+            className={cn(
+              "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 text-xs transition-colors",
+              settings.backgroundMode === "none"
+                ? "border-primary bg-primary-soft text-primary-strong"
+                : "border-border text-muted-strong hover:bg-surface-hover"
+            )}
+          >
+            <span className="flex h-7 w-full items-center justify-center rounded-lg border border-dashed border-border-control">
+              <Icon name="close" className="rotate-45 text-sm" />
+            </span>
+            {TEXT.settings.colors.backgroundNone}
+          </button>
+          {BACKGROUND_PRESETS.map((preset) => {
+            const active =
+              settings.backgroundMode === "preset" &&
+              settings.backgroundPreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  updateSetting("backgroundMode", "preset");
+                  updateSetting("backgroundPreset", preset.id);
+                }}
+                className={cn(
+                  "flex h-16 flex-col items-center justify-center gap-1 rounded-xl border px-2 text-xs transition-colors",
+                  active
+                    ? "border-primary bg-primary-soft text-primary-strong"
+                    : "border-border text-muted-strong hover:bg-surface-hover"
+                )}
+              >
+                <span
+                  className="h-7 w-full rounded-lg border border-border-control"
+                  style={{ backgroundImage: preset[resolvedTheme] }}
+                />
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 border-t border-border pt-3">
+          <p className="mb-1.5 text-xs font-medium text-muted-strong">
+            {TEXT.settings.colors.backgroundImage}
+          </p>
+          <Input
+            value={settings.backgroundImage}
+            maxLength={2048}
+            aria-label={TEXT.settings.colors.backgroundImage}
+            placeholder={TEXT.settings.colors.backgroundImagePlaceholder}
+            onChange={(event) => {
+              const value = event.target.value;
+              updateSetting("backgroundImage", value);
+              updateSetting(
+                "backgroundMode",
+                value.trim() ? "image" : "none"
+              );
+            }}
+            onFocus={() => {
+              if (settings.backgroundImage.trim()) {
+                updateSetting("backgroundMode", "image");
+              }
+            }}
+          />
+          <p className="mt-1.5 text-[11px] text-muted">
+            {TEXT.settings.colors.backgroundImageHint}
+          </p>
+          {settings.backgroundMode === "image" &&
+            resolveBackgroundImage(
+              settings.backgroundMode,
+              settings.backgroundPreset,
+              settings.backgroundImage,
+              resolvedTheme
+            ) && (
+              <p className="mt-1 text-[11px] text-primary-strong">
+                Imagen de fondo activa
+              </p>
+            )}
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-border p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm text-foreground">
+              {TEXT.settings.colors.glass}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">
+              {TEXT.settings.colors.glassHint}
+            </p>
+          </div>
+          <Switch
+            checked={settings.glass}
+            label={TEXT.settings.colors.glass}
+            onCheckedChange={(value) => updateSetting("glass", value)}
+          />
         </div>
       </section>
 

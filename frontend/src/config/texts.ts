@@ -209,6 +209,16 @@ export const TEXT = {
       presets: "Acentos predefinidos",
       presetsHint: "Se aplican al tema claro y al oscuro.",
       reset: "Restablecer colores",
+      background: "Fondo",
+      backgroundHint:
+        "Elige un degradado o una imagen para el fondo de la app.",
+      backgroundNone: "Sin fondo",
+      backgroundImage: "Imagen personalizada",
+      backgroundImageHint:
+        "URL o ruta de imagen. Al escribir una se usará como fondo.",
+      backgroundImagePlaceholder: "https://… o /api/files/content?path=…",
+      glass: "Efecto glass",
+      glassHint: "Superficies translúcidas con desenfoque sobre el fondo.",
       fields: {
         background: "Fondo",
         surface: "Superficie",

@@ -18,6 +18,7 @@ import {
   Settings,
 } from "@/config/settings";
 import { applyColorOverrides, ColorMode } from "@/config/colors";
+import { resolveBackgroundImage } from "@/config/backgrounds";
 import {
   DEFAULT_SHORTCUTS,
   SHORTCUTS,
@@ -79,9 +80,34 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useIsomorphicLayoutEffect(() => {
     applyColorOverrides(
       document.documentElement,
-      settings.colors[resolvedTheme]
+      settings.colors[resolvedTheme],
+      resolvedTheme,
+      settings.glass
     );
-  }, [settings.colors, resolvedTheme]);
+  }, [settings.colors, resolvedTheme, settings.glass]);
+
+  const backgroundImage = resolveBackgroundImage(
+    settings.backgroundMode,
+    settings.backgroundPreset,
+    settings.backgroundImage,
+    resolvedTheme
+  );
+
+  useIsomorphicLayoutEffect(() => {
+    const root = document.documentElement;
+    if (backgroundImage) {
+      root.style.setProperty("--app-background-image", backgroundImage);
+      root.setAttribute("data-background", "true");
+    } else {
+      root.style.removeProperty("--app-background-image");
+      root.removeAttribute("data-background");
+    }
+    if (settings.glass) {
+      root.setAttribute("data-glass", "true");
+    } else {
+      root.removeAttribute("data-glass");
+    }
+  }, [backgroundImage, settings.glass]);
 
   useEffect(() => {
     try {

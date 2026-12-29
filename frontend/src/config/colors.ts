@@ -132,6 +132,11 @@ function mixColors(a: string, b: string, amountA: number): string {
   ]);
 }
 
+function withAlpha(hex: string, alpha: number): string {
+  const [r, g, b] = parseHex(hex);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 function contrastFor(background: string): string {
   const [r, g, b] = parseHex(background).map((channel) => {
     const value = channel / 255;
@@ -281,15 +286,66 @@ export function readStoredColors(value: unknown): ColorSettings {
   };
 }
 
+export function glassOverrides(
+  overrides: ColorOverrides,
+  mode: ColorMode
+): ColorOverrides {
+  const palette = { ...COLOR_DEFAULTS[mode], ...colorBases(overrides) };
+  const surface = palette.surface;
+  const sidebar = palette.sidebar;
+  const border = palette.border;
+
+  if (mode === "light") {
+    return {
+      canvas: "transparent",
+      surface: withAlpha(surface, 0.72),
+      field: withAlpha(surface, 0.58),
+      "surface-hover": withAlpha(surface, 0.45),
+      "surface-muted": withAlpha(surface, 0.5),
+      "surface-pressed": withAlpha(surface, 0.8),
+      "surface-active": withAlpha(surface, 0.86),
+      sidebar: withAlpha(sidebar, 0.58),
+      border: withAlpha(border, 0.78),
+      "border-control": withAlpha(border, 0.78),
+      "border-subtle": withAlpha(border, 0.5),
+      "border-strong": withAlpha(border, 0.9),
+    };
+  }
+
+  return {
+    canvas: "transparent",
+    surface: withAlpha(surface, 0.62),
+    field: withAlpha(surface, 0.5),
+    "surface-hover": withAlpha(surface, 0.45),
+    "surface-muted": withAlpha(surface, 0.5),
+    "surface-pressed": withAlpha(surface, 0.7),
+    "surface-active": withAlpha(surface, 0.75),
+    sidebar: withAlpha(sidebar, 0.58),
+    border: withAlpha(border, 0.78),
+    "border-control": withAlpha(border, 0.78),
+    "border-subtle": withAlpha(border, 0.5),
+    "border-strong": withAlpha(border, 0.9),
+  };
+}
+
 export function applyColorOverrides(
   root: HTMLElement,
-  overrides: ColorOverrides
+  overrides: ColorOverrides,
+  mode?: ColorMode,
+  glass = false
 ): void {
   for (const name of COLOR_VAR_NAMES) {
     root.style.removeProperty(`--${name}`);
   }
   for (const [name, value] of Object.entries(overrides)) {
     if (COLOR_VAR_SET.has(name) && isHexColor(value)) {
+      root.style.setProperty(`--${name}`, value);
+    }
+  }
+  if (glass && mode) {
+    for (const [name, value] of Object.entries(
+      glassOverrides(overrides, mode)
+    )) {
       root.style.setProperty(`--${name}`, value);
     }
   }
