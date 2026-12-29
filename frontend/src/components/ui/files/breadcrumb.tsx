@@ -54,39 +54,44 @@ export default function Breadcrumb({
       : "";
 
   return (
-    <div className="flex items-center gap-0.5 overflow-x-auto no-scrollbar text-sm">
-      <Button
-        variant="ghost"
-        size="none"
-        pill
-        onClick={() => onSelect("/")}
+    <div className="flex items-stretch gap-0.5 overflow-x-auto no-scrollbar text-sm">
+      <div
         onDragOver={(e) => handleDragOver(e, "/")}
         onDragLeave={handleDragLeave}
         onDrop={(e) => handleDrop(e, "/")}
         className={cn(
-          "shrink-0 gap-1.5 px-2.5 py-1 text-sm text-muted hover:bg-surface-pressed hover:text-muted",
+          "flex shrink-0 items-center rounded-full",
           dropClasses("/")
         )}
       >
-        <span className="text-[11px]"><Icon name="home" className={ICON_COLORS.home} /></span>
-        <span className="font-medium">{TEXT.sidebar.drive}</span>
-      </Button>
+        <Button
+          variant="ghost"
+          size="none"
+          pill
+          onClick={() => onSelect("/")}
+          className="h-full gap-1.5 px-3 py-2 text-sm text-muted hover:bg-surface-pressed hover:text-muted"
+        >
+          <span className="text-[11px]"><Icon name="home" className={ICON_COLORS.home} /></span>
+          <span className="font-medium">{TEXT.sidebar.drive}</span>
+        </Button>
+      </div>
 
       {items.map((item, i) => {
         const isLast = i === items.length - 1;
         return (
-          <div key={item.path} className="flex items-center gap-0.5 shrink-0">
+          <div
+            key={item.path}
+            onDragOver={(e) => handleDragOver(e, item.path)}
+            onDragLeave={handleDragLeave}
+            onDrop={(e) => handleDrop(e, item.path)}
+            className={cn(
+              "flex shrink-0 items-center gap-0.5 rounded-full",
+              dropClasses(item.path)
+            )}
+          >
             <span className="text-border-strong text-xs">/</span>
             {isLast ? (
-              <span
-                onDragOver={(e) => handleDragOver(e, item.path)}
-                onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, item.path)}
-                className={cn(
-                  "px-2.5 py-1 text-foreground font-medium truncate max-w-60 rounded-full",
-                  dropClasses(item.path)
-                )}
-              >
+              <span className="max-w-60 truncate px-3 py-2 font-medium text-foreground">
                 {item.name}
               </span>
             ) : (
@@ -95,13 +100,7 @@ export default function Breadcrumb({
                 size="none"
                 pill
                 onClick={() => onSelect(item.path)}
-                onDragOver={(e) => handleDragOver(e, item.path)}
-                onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, item.path)}
-                className={cn(
-                  "max-w-50 truncate px-2.5 py-1 text-sm font-normal text-muted hover:bg-surface-pressed hover:text-muted",
-                  dropClasses(item.path)
-                )}
+                className="max-w-50 h-full truncate px-3 py-2 text-sm font-normal text-muted hover:bg-surface-pressed hover:text-muted"
               >
                 {item.name}
               </Button>

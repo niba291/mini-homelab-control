@@ -9,7 +9,8 @@ import { ErrorState } from "@/components/ui/feedback";
 import { FileListSkeleton } from "@/components/ui/files";
 import { getMediaType } from "@/utils/media";
 import { TEXT } from "@/config/texts";
-import { buildBreadcrumbs } from "@/utils/paths";
+import { buildBreadcrumbs, getParentPath } from "@/utils/paths";
+import { FILE_ENTRIES_MIME } from "@/utils/drag";
 import { useFileListing } from "@/hooks/use-file-listing";
 import { useFileViewOptions } from "@/hooks/use-file-view-options";
 import { useFileSearch } from "@/hooks/use-file-search";
@@ -188,6 +189,55 @@ export default function FileList({
     if (container) container.scrollTop = 0;
   }, [path, sort]);
 
+  useEffect(() => {
+    let velocity = 0;
+    let frame: number | null = null;
+
+    const tick = () => {
+      const container = scrollContainerRef.current;
+      if (!container || velocity === 0) {
+        frame = null;
+        return;
+      }
+      container.scrollTop += velocity;
+      frame = requestAnimationFrame(tick);
+    };
+
+    const stop = () => {
+      velocity = 0;
+    };
+
+    const handleDragOver = (event: DragEvent) => {
+      const types = event.dataTransfer?.types;
+      if (!types || !Array.from(types).includes(FILE_ENTRIES_MIME)) return;
+      const container = scrollContainerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      const edge = 80;
+      const y = event.clientY;
+      if (y < rect.top + edge) {
+        velocity = -Math.min(20, Math.max(4, Math.round(((rect.top + edge - y) / edge) * 20)));
+      } else if (y > rect.bottom - edge) {
+        velocity = Math.min(20, Math.max(4, Math.round(((y - (rect.bottom - edge)) / edge) * 20)));
+      } else {
+        velocity = 0;
+      }
+      if (velocity !== 0 && frame === null) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener("dragover", handleDragOver);
+    window.addEventListener("dragend", stop, true);
+    window.addEventListener("drop", stop, true);
+    return () => {
+      window.removeEventListener("dragover", handleDragOver);
+      window.removeEventListener("dragend", stop, true);
+      window.removeEventListener("drop", stop, true);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, []);
+
   useInfiniteScroll({
     containerRef: scrollContainerRef,
     enabled: hasMore && !loading && !loadingMore && !error,
@@ -197,6 +247,12 @@ export default function FileList({
   });
 
   const breadcrumbs = useMemo(() => buildBreadcrumbs(path), [path]);
+  const parentPath = getParentPath(path);
+  const parentLabel = parentPath
+    ? parentPath === "/"
+      ? TEXT.sidebar.drive
+      : parentPath.split("/").filter(Boolean).pop()
+    : undefined;
 
   const cutEntries = (targets: FileEntry[]) => {
     setClipboard(targets);
@@ -264,6 +320,12 @@ export default function FileList({
       {clipboard && clipboard.length > 0 && (
         <FileClipboardBanner
           entries={clipboard}
+          upLabel={parentLabel}
+          onMoveUp={
+            parentPath
+              ? (dragged) => dropOnPath(dragged, parentPath)
+              : undefined
+          }
           onPaste={() => {
             void handlePaste();
           }}

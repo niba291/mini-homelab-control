@@ -229,6 +229,7 @@ export const TEXT = {
     searchSaved: "Buscar guardados…",
     cutPaste: "listo para pegar — abre una carpeta y pulsa «Pegar»",
     cutPasteMany: (count: number) => `${count} elementos listos para pegar — abre una carpeta y pulsa «Pegar»`,
+    dropToUp: (name: string) => `Soltar aquí para mover a «${name}»`,
     pasteName: (name: string) => `Pegar "${name}"`,
     pasteCount: (count: number) => `Pegar ${count} elementos`,
     selectMultiple: "Seleccionar elementos",
