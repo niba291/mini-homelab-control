@@ -24,6 +24,7 @@ export const TEXT = {
   action: {
     download: "Descargar",
     cut: "Cortar",
+    paste: "Pegar",
     rename: "Renombrar",
     delete: "Eliminar",
     newFolder: "Nueva carpeta",
@@ -226,8 +227,8 @@ export const TEXT = {
   files: {
     search: "Buscar en Mi unidad",
     searchSaved: "Buscar guardados…",
-    cutPaste: "listo para pegar — abre una carpeta y usa «Pegar» (click derecho en el fondo)",
-    cutPasteMany: (count: number) => `${count} elementos listos para pegar — abre una carpeta y usa «Pegar» (click derecho en el fondo)`,
+    cutPaste: "listo para pegar — abre una carpeta y pulsa «Pegar»",
+    cutPasteMany: (count: number) => `${count} elementos listos para pegar — abre una carpeta y pulsa «Pegar»`,
     pasteName: (name: string) => `Pegar "${name}"`,
     pasteCount: (count: number) => `Pegar ${count} elementos`,
     selectMultiple: "Seleccionar elementos",

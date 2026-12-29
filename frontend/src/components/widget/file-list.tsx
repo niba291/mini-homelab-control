@@ -263,6 +263,9 @@ export default function FileList({
       {clipboard && clipboard.length > 0 && (
         <FileClipboardBanner
           entries={clipboard}
+          onPaste={() => {
+            void handlePaste();
+          }}
           onCancel={() => setClipboard(null)}
         />
       )}

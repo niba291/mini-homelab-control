@@ -7,11 +7,13 @@ import Icon from "@/components/ui/icon";
 
 interface FileClipboardBannerProps {
   entries: FileEntry[];
+  onPaste: () => void;
   onCancel: () => void;
 }
 
 export default function FileClipboardBanner({
   entries,
+  onPaste,
   onCancel,
 }: FileClipboardBannerProps) {
   return (
@@ -25,14 +27,19 @@ export default function FileClipboardBanner({
           <><Icon name="cut" /> {TEXT.files.cutPasteMany(entries.length)}</>
         )}
       </span>
-      <Button
-        variant="primaryLink"
-        size="none"
-        onClick={onCancel}
-        className="shrink-0"
-      >
-        <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
-      </Button>
+      <div className="flex shrink-0 items-center gap-2">
+        <Button variant="primary" size="xs" onClick={onPaste}>
+          <Icon name="paste" /> {TEXT.action.paste}
+        </Button>
+        <Button
+          variant="primaryLink"
+          size="none"
+          onClick={onCancel}
+          className="shrink-0"
+        >
+          <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
+        </Button>
+      </div>
     </div>
   );
 }
