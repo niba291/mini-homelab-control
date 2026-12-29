@@ -1,9 +1,15 @@
 import { ENV } from "@/config/env";
+import {
+  ColorSettings,
+  DEFAULT_COLOR_SETTINGS,
+  readStoredColors,
+} from "@/config/colors";
 
 export type ThemeMode = "system" | "light" | "dark";
 
 export interface Settings {
   theme: ThemeMode;
+  colors: ColorSettings;
   keyboardNavigation: boolean;
   swipeNavigation: boolean;
   terminalShortcuts: boolean;
@@ -11,6 +17,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
+  colors: DEFAULT_COLOR_SETTINGS,
   keyboardNavigation: true,
   swipeNavigation: true,
   terminalShortcuts: true,
@@ -33,6 +40,7 @@ export function readStoredSettings(): Settings {
 
     return {
       theme: isThemeMode(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme,
+      colors: readStoredColors(parsed.colors),
       keyboardNavigation:
         typeof parsed.keyboardNavigation === "boolean"
           ? parsed.keyboardNavigation
@@ -62,5 +70,5 @@ export function resolveTheme(theme: ThemeMode): "light" | "dark" {
 export function buildThemeScript(): string {
   return `(function(){try{var raw=localStorage.getItem(${JSON.stringify(
     SETTINGS_STORAGE_KEY
-  )});var theme="system";if(raw){var parsed=JSON.parse(raw);if(parsed&&typeof parsed.theme==="string")theme=parsed.theme}if(theme!=="light"&&theme!=="dark"){theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}document.documentElement.setAttribute("data-theme",theme)}catch(e){}})()`;
+  )});var theme="system";var colors=null;if(raw){var parsed=JSON.parse(raw);if(parsed&&typeof parsed.theme==="string")theme=parsed.theme;if(parsed&&parsed.colors)colors=parsed.colors}if(theme!=="light"&&theme!=="dark"){theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var root=document.documentElement;root.setAttribute("data-theme",theme);if(colors&&colors[theme]){var overrides=colors[theme];for(var key in overrides){if(/^[a-z-]+$/.test(key)&&/^#[0-9a-fA-F]{6}$/.test(overrides[key]))root.style.setProperty("--"+key,overrides[key])}}}catch(e){}})()`;
 }

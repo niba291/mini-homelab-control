@@ -199,6 +199,25 @@ export const TEXT = {
   },
   settings: {
     title: "Ajustes",
+    tabs: {
+      general: "General",
+      colors: "Colores",
+    },
+    colors: {
+      title: "Colores del tema",
+      hint: "Elige los colores del tema activo. Los cambios se guardan y aplican al instante.",
+      presets: "Acentos predefinidos",
+      presetsHint: "Se aplican al tema claro y al oscuro.",
+      reset: "Restablecer colores",
+      fields: {
+        background: "Fondo",
+        surface: "Superficie",
+        sidebar: "Barra lateral",
+        foreground: "Texto",
+        primary: "Acento",
+        border: "Borde",
+      },
+    },
     appearance: "Apariencia",
     themeHint: "Elige cómo se ve la interfaz.",
     themes: {

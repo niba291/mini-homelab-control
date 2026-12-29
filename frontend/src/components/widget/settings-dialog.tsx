@@ -16,6 +16,14 @@ import Switch from "@/components/ui/switch";
 import SectionLabel from "@/components/ui/section-label";
 import { Dialog } from "@/components/ui/overlays";
 import type { IconName } from "@/config/icons";
+import SettingsColorTab from "@/components/widget/settings-color-tab";
+
+type SettingsTab = "general" | "colors";
+
+const TABS: { value: SettingsTab; label: string }[] = [
+  { value: "general", label: TEXT.settings.tabs.general },
+  { value: "colors", label: TEXT.settings.tabs.colors },
+];
 
 const THEMES: { value: ThemeMode; label: string; icon: IconName }[] = [
   { value: "system", label: TEXT.settings.themes.system, icon: "themeSystem" },
@@ -57,6 +65,7 @@ export default function SettingsDialog() {
     updateShortcut,
   } = useSettings();
   const [capturingId, setCapturingId] = useState<ShortcutId | null>(null);
+  const [tab, setTab] = useState<SettingsTab>("general");
 
   useEffect(() => {
     if (!capturingId) return;
@@ -97,7 +106,41 @@ export default function SettingsDialog() {
         </>
       }
     >
-      <div className="max-h-[65vh] space-y-5 overflow-y-auto pr-1">
+      <div
+        role="tablist"
+        aria-label={TEXT.settings.title}
+        className="mb-4 flex gap-2 border-b border-border pb-3"
+      >
+        {TABS.map((item) => {
+          const active = tab === item.value;
+          return (
+            <Button
+              key={item.value}
+              variant={active ? "secondary" : "ghost"}
+              size="sm"
+              active={active}
+              role="tab"
+              id={`settings-tab-${item.value}`}
+              aria-selected={active}
+              aria-controls={`settings-panel-${item.value}`}
+              onClick={() => setTab(item.value)}
+            >
+              {item.label}
+            </Button>
+          );
+        })}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`settings-panel-${tab}`}
+        aria-labelledby={`settings-tab-${tab}`}
+        className="max-h-[65vh] space-y-5 overflow-y-auto pr-1"
+      >
+        {tab === "colors" ? (
+          <SettingsColorTab />
+        ) : (
+          <>
         <section>
           <SectionLabel>{TEXT.settings.appearance}</SectionLabel>
           <p className="mt-1 text-xs text-muted">{TEXT.settings.themeHint}</p>
@@ -176,6 +219,8 @@ export default function SettingsDialog() {
             ))}
           </div>
         </section>
+          </>
+        )}
       </div>
     </Dialog>
   );

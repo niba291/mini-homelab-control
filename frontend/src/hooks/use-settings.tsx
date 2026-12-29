@@ -17,6 +17,7 @@ import {
   SETTINGS_STORAGE_KEY,
   Settings,
 } from "@/config/settings";
+import { applyColorOverrides, ColorMode } from "@/config/colors";
 import {
   DEFAULT_SHORTCUTS,
   SHORTCUTS,
@@ -28,6 +29,7 @@ import {
 
 interface SettingsContextValue {
   settings: Settings;
+  resolvedTheme: ColorMode;
   updateSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
   resetSettings: () => void;
   open: boolean;
@@ -44,6 +46,9 @@ const useIsomorphicLayoutEffect =
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(readStoredSettings);
+  const [resolvedTheme, setResolvedTheme] = useState<ColorMode>(() =>
+    resolveTheme(settings.theme)
+  );
   const [open, setOpen] = useState(false);
   const [shortcuts, setShortcuts] = useState<Record<ShortcutId, string>>(() => {
     const overrides = readStoredShortcuts();
@@ -56,8 +61,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
-    const apply = () =>
-      root.setAttribute("data-theme", resolveTheme(settings.theme));
+    const apply = () => {
+      const next = resolveTheme(settings.theme);
+      root.setAttribute("data-theme", next);
+      setResolvedTheme(next);
+    };
 
     apply();
 
@@ -67,6 +75,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
   }, [settings.theme]);
+
+  useIsomorphicLayoutEffect(() => {
+    applyColorOverrides(
+      document.documentElement,
+      settings.colors[resolvedTheme]
+    );
+  }, [settings.colors, resolvedTheme]);
 
   useEffect(() => {
     try {
@@ -109,6 +124,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       settings,
+      resolvedTheme,
       updateSetting,
       resetSettings,
       open,
@@ -117,7 +133,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       shortcuts,
       updateShortcut,
     }),
-    [settings, updateSetting, resetSettings, open, openSettings, closeSettings, shortcuts, updateShortcut]
+    [
+      settings,
+      resolvedTheme,
+      updateSetting,
+      resetSettings,
+      open,
+      openSettings,
+      closeSettings,
+      shortcuts,
+      updateShortcut,
+    ]
   );
 
   return (
