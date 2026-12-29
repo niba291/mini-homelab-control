@@ -5,9 +5,9 @@ import {
   FormEvent,
   RefObject,
 } from "react";
-import { FileEntry } from "@/utils/api";
+import { FileEntry, FileInfo } from "@/utils/api";
 import { TEXT } from "@/config/texts";
-import { formatBytes } from "@/utils/media";
+import { formatBytes, formatDate } from "@/utils/media";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
@@ -180,6 +180,75 @@ export function RenameDialog({
         value={name}
         onChange={(event) => onNameChange(event.target.value)}
       />
+    </Dialog>
+  );
+}
+
+interface InfoDialogProps {
+  open: boolean;
+  entry: FileEntry | null;
+  info: FileInfo | null;
+  loading: boolean;
+  error: string | null;
+  onClose: () => void;
+}
+
+export function InfoDialog({
+  open,
+  entry,
+  info,
+  loading,
+  error,
+  onClose,
+}: InfoDialogProps) {
+  const rows: { label: string; value: string }[] = info
+    ? [
+        { label: TEXT.label.name, value: info.name },
+        {
+          label: TEXT.label.type,
+          value: info.is_dir ? TEXT.label.folder : TEXT.label.file,
+        },
+        { label: TEXT.label.mimeType, value: info.mime_type },
+        { label: TEXT.label.extension, value: info.extension ?? "—" },
+        {
+          label: TEXT.label.size,
+          value: info.is_dir ? "—" : formatBytes(info.size),
+        },
+        { label: TEXT.label.path, value: info.path },
+        { label: TEXT.label.realPath, value: info.real_path },
+        { label: TEXT.label.modified, value: formatDate(info.modified) },
+        { label: TEXT.label.created, value: formatDate(info.created) },
+        { label: TEXT.label.accessed, value: formatDate(info.accessed) },
+      ]
+    : [];
+
+  return (
+    <Dialog
+      open={open}
+      title={TEXT.modal.info}
+      error={error}
+      onClose={onClose}
+      actions={
+        <Button variant="ghost" size="md" pill onClick={onClose}>
+          <Icon name="close" className="rotate-45" />{" "}
+          <span className="max-[801px]:hidden">{TEXT.button.cancel}</span>
+        </Button>
+      }
+    >
+      {loading ? (
+        <p className="text-sm text-muted">{TEXT.label.loading}</p>
+      ) : info ? (
+        <dl className="space-y-2 text-sm">
+          {rows.map((row) => (
+            <div key={row.label} className="flex gap-3">
+              <dt className="w-28 shrink-0 text-muted">{row.label}</dt>
+              <dd className="min-w-0 flex-1 break-words">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        entry && <p className="text-sm text-muted">{entry.name}</p>
+      )}
     </Dialog>
   );
 }

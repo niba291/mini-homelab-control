@@ -10,6 +10,7 @@ interface FileContextMenuProps {
   clipboard: FileEntry[] | null;
   selectedEntries: FileEntry[];
   onCut: (entries: FileEntry[]) => void;
+  onInfo: (entry: FileEntry) => void;
   onRename: (entry: FileEntry) => void;
   onDelete: (entries: FileEntry[]) => void;
   onPaste: () => void;
@@ -25,6 +26,7 @@ export default function FileContextMenu({
   clipboard,
   selectedEntries,
   onCut,
+  onInfo,
   onRename,
   onDelete,
   onPaste,
@@ -53,6 +55,15 @@ export default function FileContextMenu({
                 label: TEXT.action.download,
                 icon: "download" as const,
                 onClick: () => downloadFile(entry.path, entry.name),
+              },
+            ]
+          : []),
+        ...(!multiple
+          ? [
+              {
+                label: TEXT.action.info,
+                icon: "info" as const,
+                onClick: () => onInfo(entry),
               },
             ]
           : []),

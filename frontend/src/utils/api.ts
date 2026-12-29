@@ -7,6 +7,19 @@ export interface FileEntry {
   thumbnail_type: "video" | "image" | "pdf" | null;
 }
 
+export interface FileInfo {
+  name: string;
+  path: string;
+  real_path: string;
+  is_dir: boolean;
+  size: number;
+  modified: number | null;
+  created: number | null;
+  accessed: number | null;
+  mime_type: string;
+  extension: string | null;
+}
+
 export type FileSortField = "name" | "size" | "date";
 export type SortDirection = "asc" | "desc";
 
@@ -135,6 +148,12 @@ export async function listFiles(
     url.searchParams.set("q", options.q);
   }
   return requestJson<ListResponse>(url, { cache: "no-store" });
+}
+
+export async function getFileInfo(path: string): Promise<FileInfo> {
+  const url = new URL(`/api/files/info`, window.location.origin);
+  url.searchParams.set("path", path);
+  return requestJson<FileInfo>(url, { cache: "no-store" });
 }
 
 export async function getSystemInfo(): Promise<SystemInfo> {

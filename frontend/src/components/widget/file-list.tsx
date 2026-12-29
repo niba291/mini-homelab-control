@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FileEntry } from "@/utils/api";
+import { FileEntry, FileInfo, getFileInfo } from "@/utils/api";
 import { FileItem } from "@/components/ui/files";
 import FileToolbar from "@/components/widget/file-toolbar";
 import { EmptyState } from "@/components/ui/feedback";
@@ -30,6 +30,7 @@ import FileSelectionBar from "@/components/widget/file-selection-bar";
 import { useFileSelection } from "@/hooks/use-file-selection";
 import {
   DeleteDialog,
+  InfoDialog,
   NameDialog,
   RenameDialog,
   UploadDialog,
@@ -176,6 +177,34 @@ export default function FileList({
     onError: setError,
     onCreatedFile: (entry) => onFileSelect(entry, navigableMedia),
   });
+
+  const [infoEntry, setInfoEntry] = useState<FileEntry | null>(null);
+  const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
+  const [infoLoading, setInfoLoading] = useState(false);
+  const [infoError, setInfoError] = useState<string | null>(null);
+
+  const openInfo = async (entry: FileEntry) => {
+    setInfoEntry(entry);
+    setFileInfo(null);
+    setInfoError(null);
+    setInfoLoading(true);
+    try {
+      setFileInfo(await getFileInfo(entry.path));
+    } catch (err) {
+      setInfoError(
+        err instanceof Error ? err.message : TEXT.error.fileInfo
+      );
+    } finally {
+      setInfoLoading(false);
+    }
+  };
+
+  const closeInfo = () => {
+    setInfoEntry(null);
+    setFileInfo(null);
+    setInfoError(null);
+    setInfoLoading(false);
+  };
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
@@ -534,6 +563,15 @@ export default function FileList({
         onCancel={handleCancelDelete}
       />
 
+      <InfoDialog
+        open={!!infoEntry}
+        entry={infoEntry}
+        info={fileInfo}
+        loading={infoLoading}
+        error={infoError}
+        onClose={closeInfo}
+      />
+
       <FileUploadPanel
         dragOverFiles={dragOverFiles}
         preparingDrop={preparingDrop}
@@ -546,6 +584,9 @@ export default function FileList({
         clipboard={clipboard}
         selectedEntries={selectedEntries}
         onCut={cutEntries}
+        onInfo={(entry) => {
+          void openInfo(entry);
+        }}
         onRename={handleStartRename}
         onDelete={handleStartDelete}
         onPaste={() => {
