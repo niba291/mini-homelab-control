@@ -1,1 +1,1 @@
-export type MainView = "files" | "cron" | "processes" | "apps";
+export type MainView = "files" | "apps" | "admin";

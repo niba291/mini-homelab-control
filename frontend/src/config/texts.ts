@@ -133,6 +133,49 @@ export const TEXT = {
     remove: "Eliminar",
     open: "Abrir",
   },
+  admin: {
+    title: "Administración",
+  },
+  pm2: {
+    title: "PM2",
+    count: (count: number) =>
+      `${count} ${count === 1 ? "proceso" : "procesos"}`,
+    loading: "Cargando procesos de PM2…",
+    refresh: "Actualizar",
+    autoRefresh: "se actualiza cada 10 s",
+    empty: "No hay procesos en PM2",
+    emptyHint: "Los procesos gestionados con PM2 aparecerán aquí.",
+    restarts: (count: number) =>
+      `${count} ${count === 1 ? "reinicio" : "reinicios"}`,
+    actions: {
+      start: "Iniciar",
+      stop: "Detener",
+      restart: "Reiniciar",
+    },
+    errors: {
+      load: "Error al cargar PM2",
+      action: "Error al ejecutar la acción de PM2",
+    },
+  },
+  docker: {
+    title: "Docker",
+    count: (count: number) =>
+      `${count} ${count === 1 ? "contenedor" : "contenedores"}`,
+    loading: "Cargando contenedores…",
+    refresh: "Actualizar",
+    autoRefresh: "se actualiza cada 10 s",
+    empty: "No hay contenedores",
+    emptyHint: "Los contenedores de Docker aparecerán aquí.",
+    actions: {
+      start: "Iniciar",
+      stop: "Detener",
+      restart: "Reiniciar",
+    },
+    errors: {
+      load: "Error al cargar Docker",
+      action: "Error al ejecutar la acción de Docker",
+    },
+  },
   processes: {
     title: "Procesos",
     count: (count: number) => `${count} ${count === 1 ? "proceso" : "procesos"}`,

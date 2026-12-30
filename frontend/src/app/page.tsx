@@ -5,9 +5,8 @@ import { FileEntry } from "@/utils/api";
 import { getMediaType } from "@/utils/media";
 import Sidebar from "@/components/widget/sidebar";
 import FileList from "@/components/widget/file-list";
-import CronPanel from "@/components/widget/cron-panel";
-import ProcessesPanel from "@/components/widget/processes-panel";
 import AppsPanel from "@/components/widget/apps-panel";
+import AdminPanel from "@/components/widget/admin-panel";
 import { FileEditor, FileInfoViewer } from "@/components/ui/files";
 import { MediaViewer } from "@/components/ui/media";
 import { Terminal } from "@/components/ui/terminal";
@@ -111,12 +110,10 @@ export default function Home() {
 
       <main className="flex-1 flex flex-col min-w-0 h-full">
         <div className="flex-1 min-h-0">
-          {view === "cron" ? (
-            <CronPanel />
-          ) : view === "processes" ? (
-            <ProcessesPanel />
-          ) : view === "apps" ? (
+          {view === "apps" ? (
             <AppsPanel />
+          ) : view === "admin" ? (
+            <AdminPanel />
           ) : (
             <FileList
               path={currentPath}
@@ -220,17 +217,17 @@ export default function Home() {
         variant="primary"
         size="fab"
         pill
-        active={view === "processes"}
+        active={view === "admin"}
         onClick={() =>
           setView((current) =>
-            current === "processes" ? "files" : "processes"
+            current === "admin" ? "files" : "admin"
           )
         }
         className="md:hidden fixed bottom-4 right-20 z-40 shadow-lg"
-        aria-label={TEXT.processes.title}
-        aria-pressed={view === "processes"}
+        aria-label={TEXT.admin.title}
+        aria-pressed={view === "admin"}
       >
-        <Icon name="processes" />
+        <Icon name="admin" />
       </Button>
 
       <Button

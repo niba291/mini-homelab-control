@@ -384,3 +384,63 @@ export async function stopProcess(pid: number): Promise<void> {
 export async function killProcess(pid: number): Promise<void> {
   await processAction(pid, "kill");
 }
+
+export interface Pm2Process {
+  id: number;
+  name: string;
+  pid: number;
+  status: string;
+  cpu_percent: number;
+  memory_bytes: number;
+  restarts: number;
+}
+
+export interface Pm2ProcessesResponse {
+  processes: Pm2Process[];
+}
+
+export interface DockerContainer {
+  id: string;
+  name: string;
+  image: string;
+  state: string;
+  status: string;
+  ports: string;
+}
+
+export interface DockerContainersResponse {
+  containers: DockerContainer[];
+}
+
+export type ServiceAction = "start" | "stop" | "restart";
+
+export async function listPm2Processes(): Promise<Pm2ProcessesResponse> {
+  return requestJson<Pm2ProcessesResponse>(`/api/admin/pm2`, {
+    cache: "no-store",
+  });
+}
+
+export async function pm2Action(
+  id: number,
+  action: ServiceAction
+): Promise<void> {
+  const url = new URL(`/api/admin/pm2/${id}/${action}`, window.location.origin);
+  await requestJson<unknown>(url, { method: "POST" });
+}
+
+export async function listDockerContainers(): Promise<DockerContainersResponse> {
+  return requestJson<DockerContainersResponse>(`/api/admin/docker`, {
+    cache: "no-store",
+  });
+}
+
+export async function dockerAction(
+  id: string,
+  action: ServiceAction
+): Promise<void> {
+  const url = new URL(
+    `/api/admin/docker/${encodeURIComponent(id)}/${action}`,
+    window.location.origin
+  );
+  await requestJson<unknown>(url, { method: "POST" });
+}

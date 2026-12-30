@@ -100,12 +100,12 @@ export default function Sidebar({
         <ListItem
           size="lg"
           pill
-          active={view === "processes"}
+          active={view === "admin"}
           activeVariant="neutral"
-          leading={<span className="text-base leading-none"><Icon name="processes" className={ICON_COLORS.processes} /></span>}
-          onClick={() => onOpenView("processes")}
+          leading={<span className="text-base leading-none"><Icon name="admin" className={ICON_COLORS.admin} /></span>}
+          onClick={() => onOpenView("admin")}
         >
-          {TEXT.processes.title}
+          {TEXT.admin.title}
         </ListItem>
 
         <ListItem
@@ -117,17 +117,6 @@ export default function Sidebar({
           onClick={onToggleTerminal}
         >
           {TEXT.common.terminal}
-        </ListItem>
-
-        <ListItem
-          size="lg"
-          pill
-          active={view === "cron"}
-          activeVariant="neutral"
-          leading={<span className="text-base leading-none"><Icon name="cron" className={ICON_COLORS.cron} /></span>}
-          onClick={() => onOpenView("cron")}
-        >
-          {TEXT.cron.title}
         </ListItem>
 
         <ListItem
