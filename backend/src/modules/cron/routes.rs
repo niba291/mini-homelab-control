@@ -35,8 +35,11 @@ fn tasks_path(state: &AppState) -> std::path::PathBuf {
     state.config().cache_dir().join("cron-tasks.json")
 }
 
-async fn save_tasks(state: &AppState) -> Result<(), AppError> {
-    let mut tasks: Vec<CronTask> = state.cron().lock().await.values().cloned().collect();
+async fn save_tasks(
+    state: &AppState,
+    registry: &HashMap<String, CronTask>,
+) -> Result<(), AppError> {
+    let mut tasks: Vec<CronTask> = registry.values().cloned().collect();
     tasks.sort_by(|a, b| a.name.cmp(&b.name));
     let content = serde_json::to_string_pretty(&tasks)
         .map_err(|err| AppError::Internal(format!("failed to serialize cron tasks: {err}")))?;
@@ -90,14 +93,15 @@ async fn create_cron_task(
         command,
     };
 
-    state
-        .cron()
-        .lock()
-        .await
-        .insert(name.clone(), task.clone());
+    let mut registry = state.cron().lock().await;
+    let previous = registry.insert(name.clone(), task.clone());
 
-    if let Err(err) = save_tasks(&state).await {
-        state.cron().lock().await.remove(&name);
+    if let Err(err) = save_tasks(&state, &registry).await {
+        if let Some(previous) = previous {
+            registry.insert(name, previous);
+        } else {
+            registry.remove(&name);
+        }
         return Err(err);
     }
 
@@ -109,18 +113,13 @@ async fn delete_cron_task(
     Path(name): Path<String>,
 ) -> Result<Json<CronDeleteResponse>, AppError> {
     let name = name.trim().to_string();
-    let removed = {
-        let mut registry = state.cron().lock().await;
-        if !registry.contains_key(&name) {
-            return Err(AppError::NotFound(format!("task not found: {name}")));
-        }
-        registry.remove(&name)
+    let mut registry = state.cron().lock().await;
+    let Some(removed) = registry.remove(&name) else {
+        return Err(AppError::NotFound(format!("task not found: {name}")));
     };
 
-    if let Err(err) = save_tasks(&state).await {
-        if let Some(task) = removed {
-            state.cron().lock().await.insert(name.clone(), task);
-        }
+    if let Err(err) = save_tasks(&state, &registry).await {
+        registry.insert(name, removed);
         return Err(err);
     }
 
