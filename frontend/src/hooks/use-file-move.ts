@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { FileEntry, renameFile } from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { getParentPath, isSameOrInside, joinPath } from "@/utils/paths";
@@ -19,7 +19,7 @@ export interface MoveResult {
 export function useFileMove({ path, reload, onError }: UseFileMoveOptions) {
   const [clipboard, setClipboard] = useState<FileEntry[] | null>(null);
 
-  const moveTo = async (
+  const moveTo = useCallback(async (
     sources: FileEntry[],
     targetDirPath: string
   ): Promise<MoveResult> => {
@@ -50,18 +50,18 @@ export function useFileMove({ path, reload, onError }: UseFileMoveOptions) {
     if (failed > 0) onError(firstError ?? TEXT.error.moveElement);
 
     return { moved, failed };
-  };
+  }, [onError, reload]);
 
-  const handleDropEntries = (sources: FileEntry[], target: FileEntry) => {
+  const handleDropEntries = useCallback((sources: FileEntry[], target: FileEntry) => {
     if (!target.is_dir) return;
     void moveTo(sources, target.path);
-  };
+  }, [moveTo]);
 
-  const handleDropOnPath = (sources: FileEntry[], targetPath: string) => {
+  const handleDropOnPath = useCallback((sources: FileEntry[], targetPath: string) => {
     void moveTo(sources, targetPath);
-  };
+  }, [moveTo]);
 
-  const handlePaste = async () => {
+  const handlePaste = useCallback(async () => {
     if (!clipboard || clipboard.length === 0) return;
 
     const { moved, failed } = await moveTo(clipboard, path);
@@ -73,7 +73,7 @@ export function useFileMove({ path, reload, onError }: UseFileMoveOptions) {
     const movedPaths = new Set(moved.map((entry) => entry.path));
     const remaining = clipboard.filter((entry) => !movedPaths.has(entry.path));
     setClipboard(remaining.length > 0 ? remaining : null);
-  };
+  }, [clipboard, moveTo, path]);
 
   return {
     clipboard,

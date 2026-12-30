@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FileEntry } from "@/utils/api";
 
 export interface LassoRect {
@@ -58,6 +58,10 @@ function intersects(
 export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
   const [selectionMode, setSelectionMode] = useState(false);
+  const selectedPathsRef = useRef(selectedPaths);
+  useLayoutEffect(() => {
+    selectedPathsRef.current = selectedPaths;
+  }, [selectedPaths]);
   const [activePath, setActivePath] = useState(path);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const lassoRef = useRef<HTMLDivElement>(null);
@@ -192,10 +196,10 @@ export function useFileSelection({ path, entries }: UseFileSelectionOptions) {
         return true;
       }
 
-      if (selectedPaths.size > 0) clearSelection();
+      if (selectedPathsRef.current.size > 0) clearSelection();
       return false;
     },
-    [clearSelection, selectRange, selectedPaths.size, selectionMode, togglePath]
+    [clearSelection, selectRange, selectionMode, togglePath]
   );
 
   const updateDrag = useCallback(() => {

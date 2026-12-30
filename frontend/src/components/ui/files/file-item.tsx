@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { formatBytes, formatDate } from "@/utils/media";
 import { Button } from "@/components/ui/buttons";
@@ -20,11 +20,11 @@ interface FileItemProps {
   isCut?: boolean;
   isSelected?: boolean;
   selectionMode?: boolean;
-  selectedEntries?: FileEntry[];
+  getSelectedEntries?: () => FileEntry[];
   viewMode?: "list" | "grid";
 }
 
-export default function FileItem({
+function FileItem({
   entry,
   onOpen,
   onClickEntry,
@@ -35,7 +35,7 @@ export default function FileItem({
   isCut = false,
   isSelected = false,
   selectionMode = false,
-  selectedEntries = [],
+  getSelectedEntries,
   viewMode = "list",
 }: FileItemProps) {
   const isDir = entry.is_dir;
@@ -68,8 +68,8 @@ export default function FileItem({
   };
 
   const handleDragStart = (e: React.DragEvent) => {
-    const entries =
-      isSelected && selectedEntries.length > 0 ? selectedEntries : [entry];
+    const selected = isSelected && getSelectedEntries ? getSelectedEntries() : [];
+    const entries = selected.length > 0 ? selected : [entry];
     setDragEntries(e.dataTransfer, entries);
     setDragCount(entries.length);
     if (entries.length > 1) {
@@ -236,3 +236,5 @@ export default function FileItem({
     </div>
   );
 }
+
+export default memo(FileItem);

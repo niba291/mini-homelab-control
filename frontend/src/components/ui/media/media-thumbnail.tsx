@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { getFileIcon, getMediaVersion } from "@/utils/media";
 import Icon from "@/components/ui/icon";
@@ -11,7 +11,7 @@ interface MediaThumbnailProps {
   size?: "list" | "grid";
 }
 
-export default function MediaThumbnail({
+function MediaThumbnail({
   entry,
   size = "list",
 }: MediaThumbnailProps) {
@@ -86,3 +86,5 @@ export default function MediaThumbnail({
     </span>
   );
 }
+
+export default memo(MediaThumbnail);

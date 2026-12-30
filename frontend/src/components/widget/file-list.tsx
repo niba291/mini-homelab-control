@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FileEntry, FileInfo, getFileInfo } from "@/utils/api";
 import { FileItem } from "@/components/ui/files";
 import FileToolbar from "@/components/widget/file-toolbar";
@@ -49,9 +49,25 @@ export default function FileList({
 }: FileListProps) {
   const { sort, toggleSort } = useFileSort();
   const [searchState, setSearchState] = useState({ path: "", value: "" });
+  const [queryState, setQueryState] = useState({ path: "", value: "" });
   const [draggingSelection, setDraggingSelection] = useState(false);
   const search = searchState.path === path ? searchState.value : "";
-  const setSearch = (value: string) => setSearchState({ path, value });
+  const query =
+    queryState.path === path && search !== "" ? queryState.value : "";
+  const setSearch = useCallback(
+    (value: string) => {
+      setSearchState({ path, value });
+      if (value === "") setQueryState({ path, value: "" });
+    },
+    [path]
+  );
+  useEffect(() => {
+    if (!search) return;
+    const timer = window.setTimeout(() => {
+      setQueryState({ path, value: search });
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [path, search]);
   const {
     entries,
     total,
@@ -62,7 +78,7 @@ export default function FileList({
     setError,
     reload,
     loadMore,
-  } = useFileListing(path, sort, search);
+  } = useFileListing(path, sort, query);
   const {
     showHidden,
     setShowHidden,
@@ -101,10 +117,30 @@ export default function FileList({
     shouldSuppressClick,
     clearSelection,
   } = useFileSelection({ path, entries });
-  const openEntry = (entry: FileEntry) => {
-    if (entry.is_dir) onNavigate(entry.path);
-    else onFileSelect(entry, navigableMedia);
-  };
+  const openEntry = useCallback(
+    (entry: FileEntry) => {
+      if (entry.is_dir) onNavigate(entry.path);
+      else onFileSelect(entry, navigableMedia);
+    },
+    [navigableMedia, onFileSelect, onNavigate]
+  );
+  const handleEntryClick = useCallback(
+    (entry: FileEntry, event: React.MouseEvent) => {
+      if (handleItemClick(entry, event)) return;
+      openEntry(entry);
+    },
+    [handleItemClick, openEntry]
+  );
+  const selectedEntriesRef = useRef(selectedEntries);
+  const selectedPathsRef = useRef(selectedPaths);
+  useLayoutEffect(() => {
+    selectedEntriesRef.current = selectedEntries;
+    selectedPathsRef.current = selectedPaths;
+  }, [selectedEntries, selectedPaths]);
+  const getSelectedEntries = useCallback(
+    () => selectedEntriesRef.current,
+    []
+  );
   const {
     clipboard,
     setClipboard,
@@ -287,19 +323,38 @@ export default function FileList({
     if (await handleDelete()) clearSelection();
   };
 
-  const dropEntriesOnFolder = (sources: FileEntry[], target: FileEntry) => {
-    if (sources.some((source) => selectedPaths.has(source.path))) {
-      clearSelection();
-    }
-    handleDropEntries(sources, target);
-  };
+  const dropEntriesOnFolder = useCallback(
+    (sources: FileEntry[], target: FileEntry) => {
+      if (sources.some((source) => selectedPathsRef.current.has(source.path))) {
+        clearSelection();
+      }
+      handleDropEntries(sources, target);
+    },
+    [clearSelection, handleDropEntries]
+  );
 
-  const dropOnPath = (sources: FileEntry[], targetPath: string) => {
-    if (sources.some((source) => selectedPaths.has(source.path))) {
-      clearSelection();
-    }
-    handleDropOnPath(sources, targetPath);
-  };
+  const dropOnPath = useCallback(
+    (sources: FileEntry[], targetPath: string) => {
+      if (sources.some((source) => selectedPathsRef.current.has(source.path))) {
+        clearSelection();
+      }
+      handleDropOnPath(sources, targetPath);
+    },
+    [clearSelection, handleDropOnPath]
+  );
+
+  const handleSelectionDragStart = useCallback(
+    () => setDraggingSelection(true),
+    []
+  );
+  const handleSelectionDragEnd = useCallback(
+    () => setDraggingSelection(false),
+    []
+  );
+  const cutPaths = useMemo(
+    () => new Set(clipboard?.map((item) => item.path) ?? []),
+    [clipboard]
+  );
 
   return (
     <div
@@ -463,21 +518,18 @@ export default function FileList({
                   entry={entry}
                   viewMode={viewMode}
                   onOpen={openEntry}
-                  onClickEntry={(item, event) => {
-                    if (handleItemClick(item, event)) return;
-                    openEntry(item);
-                  }}
+                  onClickEntry={handleEntryClick}
                   onRequestMenu={openEntryMenu}
                   onDropEntries={dropEntriesOnFolder}
-                  onDragStart={() => setDraggingSelection(true)}
-                  onDragEnd={() => setDraggingSelection(false)}
+                  onDragStart={handleSelectionDragStart}
+                  onDragEnd={handleSelectionDragEnd}
                   isCut={
-                    clipboard?.some((item) => item.path === entry.path) ||
+                    cutPaths.has(entry.path) ||
                     (draggingSelection && selectedPaths.has(entry.path))
                   }
                   isSelected={selectedPaths.has(entry.path)}
                   selectionMode={selectionMode}
-                  selectedEntries={selectedEntries}
+                  getSelectedEntries={getSelectedEntries}
                 />
               ))}
             </div>

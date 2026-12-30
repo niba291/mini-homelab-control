@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 export interface ContextMenuState<T> {
   x: number;
@@ -11,15 +11,15 @@ export interface ContextMenuState<T> {
 export function useContextMenu<T>() {
   const [menu, setMenu] = useState<ContextMenuState<T> | null>(null);
 
-  const openForEntry = (entry: T, x: number, y: number) => {
+  const openForEntry = useCallback((entry: T, x: number, y: number) => {
     setMenu({ x, y, entry });
-  };
+  }, []);
 
-  const openAt = (x: number, y: number) => {
+  const openAt = useCallback((x: number, y: number) => {
     setMenu({ x, y });
-  };
+  }, []);
 
-  const close = () => setMenu(null);
+  const close = useCallback(() => setMenu(null), []);
 
   return { menu, openForEntry, openAt, close };
 }
