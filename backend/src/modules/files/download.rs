@@ -129,6 +129,10 @@ pub(super) fn content_type(path: &Path) -> &'static str {
     }
 }
 
+pub(super) fn needs_sandbox(content_type: &str) -> bool {
+    content_type.starts_with("text/html") || content_type == "image/svg+xml"
+}
+
 fn content_disposition(name: &str, inline: bool) -> String {
     let disposition = if inline { "inline" } else { "attachment" };
     let mut encoded = String::with_capacity(name.len());

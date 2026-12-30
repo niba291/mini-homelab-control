@@ -208,6 +208,16 @@ async fn download_file(
         header::CONTENT_TYPE,
         HeaderValue::from_static(content_type),
     );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    if download::needs_sandbox(content_type) {
+        headers.insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("sandbox"),
+        );
+    }
     headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     headers.insert(
         header::ETAG,
@@ -382,4 +392,132 @@ pub fn router() -> Router<AppState> {
         .route("/thumbnail/image", get(thumbnail_image))
         .route("/thumbnail/pdf", get(thumbnail_pdf))
         .route("/watch", get(watch::watch))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+        time::Duration,
+    };
+
+    use axum::{
+        Router,
+        body::Body,
+        http::{Request, StatusCode, header},
+        response::Response,
+    };
+    use tower::ServiceExt;
+
+    use crate::{config::Config, state::AppState};
+
+    static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+
+    struct TestEnv {
+        dir: PathBuf,
+        root: PathBuf,
+        state: AppState,
+    }
+
+    impl TestEnv {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!(
+                "pocket-files-routes-test-{}-{}",
+                std::process::id(),
+                NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+            ));
+            let root = dir.join("root");
+            let cache = dir.join("cache");
+            std::fs::create_dir_all(&root).unwrap();
+            std::fs::create_dir_all(cache.join("thumbnails")).unwrap();
+            let state = AppState::new(Config {
+                addr: "127.0.0.1:0".parse().unwrap(),
+                root: root.clone(),
+                root_prefix: PathBuf::from("/"),
+                cache_dir: cache,
+                thumb_width: 320,
+                thumb_cache_limit_bytes: 64 * 1024 * 1024,
+                thumb_concurrency: 1,
+                thumb_timeout: Duration::from_secs(5),
+                thumb_failure_ttl: Duration::from_secs(3600),
+                thumb_retry_ttl: Duration::from_secs(60),
+                thumb_tmp_ttl: Duration::from_secs(300),
+                thumb_prune_interval: Duration::from_secs(600),
+                terminal_max_sessions: 4,
+            });
+            Self { dir, root, state }
+        }
+
+        async fn get(&self, name: &str) -> Response {
+            let request = Request::builder()
+                .uri(format!("/content?path=/{name}"))
+                .body(Body::empty())
+                .unwrap();
+            app(&self.state).oneshot(request).await.unwrap()
+        }
+    }
+
+    impl Drop for TestEnv {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    fn app(state: &AppState) -> Router {
+        super::router().with_state(state.clone())
+    }
+
+    #[tokio::test]
+    async fn active_content_is_sandboxed() {
+        for name in ["page.html", "image.svg"] {
+            let env = TestEnv::new();
+            std::fs::write(env.root.join(name), "<script>alert(1)</script>").unwrap();
+
+            let response = env.get(name).await;
+
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::CONTENT_SECURITY_POLICY)
+                    .unwrap()
+                    .to_str()
+                    .unwrap(),
+                "sandbox"
+            );
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::X_CONTENT_TYPE_OPTIONS)
+                    .unwrap()
+                    .to_str()
+                    .unwrap(),
+                "nosniff"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn passive_content_is_not_sandboxed() {
+        let env = TestEnv::new();
+        std::fs::write(env.root.join("image.png"), [0u8; 4]).unwrap();
+
+        let response = env.get("image.png").await;
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response
+            .headers()
+            .get(header::CONTENT_SECURITY_POLICY)
+            .is_none());
+        assert_eq!(
+            response
+                .headers()
+                .get(header::X_CONTENT_TYPE_OPTIONS)
+                .unwrap()
+                .to_str()
+                .unwrap(),
+            "nosniff"
+        );
+    }
 }
