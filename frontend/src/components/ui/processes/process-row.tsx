@@ -30,7 +30,7 @@ export default function ProcessRow({
   return (
     <article
       className={cn(
-        "grid items-center border-b border-border-subtle px-4 py-2 transition-colors hover:bg-surface-hover md:px-6",
+        "glass-item grid items-center border-b border-border-subtle px-4 py-2 transition-colors hover:bg-surface-hover md:px-6",
         PROCESS_GRID_COLUMNS
       )}
     >
