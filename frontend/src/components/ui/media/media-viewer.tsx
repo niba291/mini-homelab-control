@@ -42,6 +42,8 @@ interface MediaViewerProps {
   entries: FileEntry[];
   onNavigate: (entry: FileEntry) => void;
   onClose: () => void;
+  infoOpen: boolean;
+  onToggleInfo: () => void;
 }
 
 export default function MediaViewer({
@@ -49,6 +51,8 @@ export default function MediaViewer({
   entries,
   onNavigate,
   onClose,
+  infoOpen,
+  onToggleInfo,
 }: MediaViewerProps) {
   const type = getMediaType(entry.name);
   const {
@@ -232,9 +236,22 @@ export default function MediaViewer({
       headerClassName="bg-transparent"
       footerClassName="bg-transparent flex-wrap gap-y-1"
       actions={
-        <Button variant="ghost" size="xs" onClick={onClose}>
-          <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={onToggleInfo}
+            active={infoOpen}
+            aria-pressed={infoOpen}
+            aria-label={TEXT.editor.fileInformation}
+            title={TEXT.editor.fileInformation}
+          >
+            <Icon name="info" />
+          </Button>
+          <Button variant="ghost" size="xs" onClick={onClose}>
+            <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
+          </Button>
+        </div>
       }
       bodyClassName="relative bg-black overflow-hidden"
       footer={

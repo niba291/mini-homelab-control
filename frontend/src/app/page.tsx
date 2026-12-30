@@ -7,7 +7,7 @@ import Sidebar from "@/components/widget/sidebar";
 import FileList from "@/components/widget/file-list";
 import CronPanel from "@/components/widget/cron-panel";
 import ProcessesPanel from "@/components/widget/processes-panel";
-import { FileEditor } from "@/components/ui/files";
+import { FileEditor, FileInfoViewer } from "@/components/ui/files";
 import { MediaViewer } from "@/components/ui/media";
 import { Terminal } from "@/components/ui/terminal";
 import { Button } from "@/components/ui/buttons";
@@ -23,6 +23,7 @@ export default function Home() {
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null);
   const [mediaEntries, setMediaEntries] = useState<FileEntry[]>([]);
   const [terminalOpen, setTerminalOpen] = useState(ENV.terminalOpen);
+  const [infoOpen, setInfoOpen] = useState(false);
   const { shortcuts } = useSettings();
 
   const handleFileSelect = useCallback(
@@ -36,6 +37,7 @@ export default function Home() {
   const closeViewer = useCallback(() => {
     setSelectedFile(null);
     setMediaEntries([]);
+    setInfoOpen(false);
   }, []);
 
   const navigate = useCallback((path: string) => {
@@ -122,28 +124,39 @@ export default function Home() {
       {selectedFile && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 md:p-10">
           <div
-            className="w-full h-full flex"
-            style={{
-              maxWidth: ENV.viewerMaxWidth,
-              maxHeight: ENV.viewerMaxHeight,
-            }}
+            className="flex h-full w-full justify-center gap-4"
+            style={{ maxHeight: ENV.viewerMaxHeight }}
           >
-            {mediaType === "image" ||
-            mediaType === "video" ||
-            mediaType === "audio" ||
-            mediaType === "pdf" ? (
-              <MediaViewer
-                entry={selectedFile}
-                entries={mediaEntries}
-                onNavigate={setSelectedFile}
-                onClose={closeViewer}
-              />
-            ) : (
-              <FileEditor
-                entry={selectedFile}
-                onClose={closeViewer}
-              />
-            )}
+            <div
+              className="flex h-full min-w-0 flex-1"
+              style={{ maxWidth: ENV.viewerMaxWidth }}
+            >
+              {mediaType === "image" ||
+              mediaType === "video" ||
+              mediaType === "audio" ||
+              mediaType === "pdf" ? (
+                <MediaViewer
+                  entry={selectedFile}
+                  entries={mediaEntries}
+                  onNavigate={setSelectedFile}
+                  onClose={closeViewer}
+                  infoOpen={infoOpen}
+                  onToggleInfo={() => setInfoOpen((open) => !open)}
+                />
+              ) : (
+                <FileEditor
+                  entry={selectedFile}
+                  onClose={closeViewer}
+                  infoOpen={infoOpen}
+                  onToggleInfo={() => setInfoOpen((open) => !open)}
+                />
+              )}
+            </div>
+            <FileInfoViewer
+              path={selectedFile.path}
+              open={infoOpen}
+              onClose={() => setInfoOpen(false)}
+            />
           </div>
         </div>
       )}

@@ -14,9 +14,16 @@ import { ViewerPanel } from "@/components/ui/overlays";
 interface FileEditorProps {
   entry: Pick<FileEntry, "name" | "path" | "size" | "modified">;
   onClose: () => void;
+  infoOpen: boolean;
+  onToggleInfo: () => void;
 }
 
-export default function FileEditor({ entry, onClose }: FileEditorProps) {
+export default function FileEditor({
+  entry,
+  onClose,
+  infoOpen,
+  onToggleInfo,
+}: FileEditorProps) {
   const [content, setContent] = useState("");
   const [originalContent, setOriginalContent] = useState("");
   const [loading, setLoading] = useState(true);
@@ -77,6 +84,20 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
 
   const isDirty = content !== originalContent;
 
+  const infoButton = (
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={onToggleInfo}
+      active={infoOpen}
+      aria-pressed={infoOpen}
+      aria-label={TEXT.editor.fileInformation}
+      title={TEXT.editor.fileInformation}
+    >
+      <Icon name="info" />
+    </Button>
+  );
+
   if (error) {
     return (
       <ViewerPanel
@@ -84,6 +105,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
         path={entry.path}
         actions={
           <div className="flex items-center gap-2">
+            {infoButton}
             <Button variant="ghost" size="xs" onClick={onClose}>
               <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
             </Button>
@@ -143,6 +165,7 @@ export default function FileEditor({ entry, onClose }: FileEditorProps) {
           >
             <Icon name="download" /> <span className="max-[801px]:hidden">{TEXT.common.download}</span>
           </Button>
+          {infoButton}
           <Button variant="ghost" size="xs" onClick={onClose}>
             <Icon name="close" className="rotate-45" /> <span className="max-[801px]:hidden">{TEXT.common.close}</span>
           </Button>
