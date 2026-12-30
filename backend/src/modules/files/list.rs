@@ -112,6 +112,18 @@ pub struct ListOutcome {
     pub has_more: bool,
 }
 
+async fn followed_metadata(root: &Path, path: &Path) -> Option<Metadata> {
+    let metadata = fs::symlink_metadata(path).await.ok()?;
+    if !metadata.file_type().is_symlink() {
+        return Some(metadata);
+    }
+    let target = fs::canonicalize(path).await.ok()?;
+    if !target.starts_with(root) {
+        return Some(metadata);
+    }
+    fs::metadata(&target).await.ok().or(Some(metadata))
+}
+
 struct PendingEntry {
     name: String,
     name_lower: String,
@@ -186,12 +198,20 @@ pub async fn list(
             .await
             .map_err(|err| io_error(err, &entry.path()))?;
         let name = entry.file_name().to_string_lossy().into_owned();
+        let path = entry.path();
+        let is_dir = if file_type.is_symlink() {
+            followed_metadata(root, &path)
+                .await
+                .is_some_and(|metadata| metadata.is_dir())
+        } else {
+            file_type.is_dir()
+        };
 
         pending.push(PendingEntry {
             name_lower: name.to_lowercase(),
             name,
-            path: entry.path(),
-            is_dir: file_type.is_dir(),
+            path,
+            is_dir,
             metadata: None,
         });
     }
@@ -204,7 +224,7 @@ pub async fn list(
     if sort.key != SortKey::Name {
         let paths: Vec<PathBuf> = pending.iter().map(|entry| entry.path.clone()).collect();
         let metadata = stream::iter(paths)
-            .map(|path| async move { fs::symlink_metadata(&path).await.ok() })
+            .map(|path| async move { followed_metadata(root, &path).await })
             .buffered(32)
             .collect::<Vec<_>>()
             .await;
@@ -234,7 +254,7 @@ pub async fn list(
         .map(|entry| entry.path.clone())
         .collect();
     let fetched = stream::iter(page_paths)
-        .map(|path| async move { fs::symlink_metadata(&path).await.ok() })
+        .map(|path| async move { followed_metadata(root, &path).await })
         .buffered(32)
         .collect::<Vec<_>>()
         .await;
@@ -337,5 +357,38 @@ mod tests {
         assert_eq!(outcome.total, 1);
         assert_eq!(outcome.entries[0].name, "nota.txt");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn symlink_directory_inside_root_is_listed_as_directory() {
+        let base = std::env::temp_dir().join(format!(
+            "mini-control-list-symlink-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&base);
+        let root_path = base.join("root");
+        let outside = base.join("outside");
+        std::fs::create_dir_all(root_path.join("real")).unwrap();
+        std::fs::create_dir_all(&outside).unwrap();
+        let root = std::fs::canonicalize(&root_path).unwrap();
+        std::os::unix::fs::symlink(root.join("real"), root.join("link")).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("escape")).unwrap();
+
+        let outcome = list(
+            &root,
+            None,
+            Pagination::new(None, None),
+            Sort::new(None, None).unwrap(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        let link = outcome.entries.iter().find(|entry| entry.name == "link").unwrap();
+        let escape = outcome.entries.iter().find(|entry| entry.name == "escape").unwrap();
+        assert!(link.is_dir);
+        assert!(!escape.is_dir);
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
