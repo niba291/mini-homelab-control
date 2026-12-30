@@ -116,6 +116,23 @@ export const TEXT = {
     loadingSystem: "Cargando sistema…",
     systemUnavailable: "Información no disponible",
   },
+  apps: {
+    title: "Aplicaciones",
+    count: (count: number) =>
+      `${count} ${count === 1 ? "aplicación" : "aplicaciones"}`,
+    add: "Añadir aplicación",
+    addTitle: "Añadir aplicación",
+    empty: "No hay aplicaciones",
+    emptyHint: "Añade los servicios de tu homelab para abrirlos desde aquí.",
+    name: "Nombre",
+    namePlaceholder: "Ej. Plex",
+    url: "URL",
+    urlPlaceholder: "http://192.168.1.71:32400",
+    nameRequired: "El nombre no puede estar vacío",
+    invalidUrl: "Introduce una URL válida (http o https)",
+    remove: "Eliminar",
+    open: "Abrir",
+  },
   processes: {
     title: "Procesos",
     count: (count: number) => `${count} ${count === 1 ? "proceso" : "procesos"}`,

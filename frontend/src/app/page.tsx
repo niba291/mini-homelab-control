@@ -7,6 +7,7 @@ import Sidebar from "@/components/widget/sidebar";
 import FileList from "@/components/widget/file-list";
 import CronPanel from "@/components/widget/cron-panel";
 import ProcessesPanel from "@/components/widget/processes-panel";
+import AppsPanel from "@/components/widget/apps-panel";
 import { FileEditor, FileInfoViewer } from "@/components/ui/files";
 import { MediaViewer } from "@/components/ui/media";
 import { Terminal } from "@/components/ui/terminal";
@@ -114,6 +115,8 @@ export default function Home() {
             <CronPanel />
           ) : view === "processes" ? (
             <ProcessesPanel />
+          ) : view === "apps" ? (
+            <AppsPanel />
           ) : (
             <FileList
               path={currentPath}

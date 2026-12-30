@@ -92,6 +92,7 @@ export type PackIconName = keyof typeof ICON_PATHS;
 
 export const ICONS = {
   home: "home-rounded",
+  apps: "grid-on",
   processes: "format-list-bulleted-rounded",
   terminal: "terminal",
   cron: "calendar-clock",
@@ -161,6 +162,7 @@ export const ICON_COLORS: Partial<Record<IconName, string>> = {
   archive: "text-stone-500",
   file: "text-slate-400",
   other: "text-slate-400",
+  apps: "text-violet-500",
   processes: "text-sky-500",
   terminal: "text-emerald-500",
   cron: "text-orange-500",
