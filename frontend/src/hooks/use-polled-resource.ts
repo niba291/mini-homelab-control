@@ -13,6 +13,8 @@ export function usePolledResource<T>(
   const [error, setError] = useState<string | null>(null);
   const loadRef = useRef(load);
   const errorRef = useRef(errorMessage);
+  const requestIdRef = useRef(0);
+  const manualInFlightRef = useRef(0);
 
   useEffect(() => {
     loadRef.current = load;
@@ -20,16 +22,21 @@ export function usePolledResource<T>(
   }, [load, errorMessage]);
 
   const reload = useCallback(async (background = false) => {
+    const requestId = ++requestIdRef.current;
+    manualInFlightRef.current += 1;
     if (!background) setLoading(true);
 
     try {
       const result = await loadRef.current();
+      if (requestId !== requestIdRef.current) return;
       setData(result);
       setError(null);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : errorRef.current);
     } finally {
-      if (!background) setLoading(false);
+      manualInFlightRef.current -= 1;
+      if (requestId === requestIdRef.current) setLoading(false);
     }
   }, []);
 
@@ -38,20 +45,21 @@ export function usePolledResource<T>(
 
     let inFlight = false;
     const refresh = async () => {
-      if (inFlight) return;
+      if (inFlight || manualInFlightRef.current > 0) return;
       inFlight = true;
+      const requestId = ++requestIdRef.current;
       try {
         const result = await loadRef.current();
-        if (!active) return;
+        if (!active || requestId !== requestIdRef.current) return;
         setData(result);
         setError(null);
       } catch (err) {
-        if (active) {
+        if (active && requestId === requestIdRef.current) {
           setError(err instanceof Error ? err.message : errorRef.current);
         }
       } finally {
         inFlight = false;
-        if (active) setLoading(false);
+        if (active && requestId === requestIdRef.current) setLoading(false);
       }
     };
 
