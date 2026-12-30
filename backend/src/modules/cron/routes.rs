@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     process::Stdio,
     time::Duration,
 };
@@ -288,9 +288,19 @@ impl CronSchedule {
     }
 }
 
+type TaskKey = (String, String, String);
+
+fn task_key(task: &CronTask) -> TaskKey {
+    (
+        task.name.clone(),
+        task.schedule.clone(),
+        task.command.clone(),
+    )
+}
+
 pub fn spawn_scheduler(state: AppState) {
     drop(tokio::spawn(async move {
-        let mut last_run: HashMap<String, String> = HashMap::new();
+        let mut last_run: HashMap<TaskKey, String> = HashMap::new();
         loop {
             run_due(&state, &mut last_run).await;
             tokio::time::sleep(Duration::from_secs(20)).await;
@@ -298,13 +308,16 @@ pub fn spawn_scheduler(state: AppState) {
     }));
 }
 
-async fn run_due(state: &AppState, last_run: &mut HashMap<String, String>) {
+async fn run_due(state: &AppState, last_run: &mut HashMap<TaskKey, String>) {
     let now = local_now();
     let key = format!("{}-{}-{:02}:{:02}", now.year, now.yday, now.hour, now.minute);
     let tasks: Vec<CronTask> = state.cron().lock().await.values().cloned().collect();
+    let identities: HashSet<TaskKey> = tasks.iter().map(task_key).collect();
+    last_run.retain(|identity, _| identities.contains(identity));
 
     for task in tasks {
-        if last_run.get(&task.name) == Some(&key) {
+        let identity = task_key(&task);
+        if last_run.get(&identity) == Some(&key) {
             continue;
         }
         let Ok(schedule) = parse_schedule(&task.schedule) else {
@@ -313,7 +326,7 @@ async fn run_due(state: &AppState, last_run: &mut HashMap<String, String>) {
         if !schedule.matches(&now) {
             continue;
         }
-        last_run.insert(task.name.clone(), key.clone());
+        last_run.insert(identity, key.clone());
         let root = state.root().to_path_buf();
         let name = task.name.clone();
         let command = task.command.clone();
@@ -389,6 +402,19 @@ mod tests {
         assert!(schedule.matches(&time(0, 0, 15, 6, 3)));
         assert!(schedule.matches(&time(0, 0, 10, 6, 1)));
         assert!(!schedule.matches(&time(0, 0, 10, 6, 3)));
+    }
+
+    #[test]
+    fn recreated_task_with_new_command_has_new_key() {
+        let task = CronTask {
+            name: "backup".to_string(),
+            schedule: "0 * * * *".to_string(),
+            command: "echo old".to_string(),
+        };
+        let mut recreated = task.clone();
+        recreated.command = "echo new".to_string();
+
+        assert_ne!(task_key(&task), task_key(&recreated));
     }
 
     #[test]
