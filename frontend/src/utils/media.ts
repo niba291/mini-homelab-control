@@ -138,14 +138,6 @@ export function matchesTypeFilter(
   return type === "none" && !isDocument;
 }
 
-export function isImage(filename: string) {
-  return getMediaType(filename) === "image";
-}
-
-export function isVideo(filename: string) {
-  return getMediaType(filename) === "video";
-}
-
 export function getFileIcon(filename: string, isDir: boolean): IconName {
   if (isDir) return "folder";
   const type = getMediaType(filename);
