@@ -150,7 +150,7 @@ fn parse_field(
         (max - min + 1) as usize
     };
     let mut values = vec![false; size];
-    let restricted = spec != "*";
+    let restricted = !spec.starts_with('*');
 
     for part in spec.split(',') {
         if part.is_empty() {
@@ -390,6 +390,14 @@ mod tests {
         assert!(schedule.matches(&time(0, 0, 15, 6, 3)));
         assert!(schedule.matches(&time(0, 0, 10, 6, 1)));
         assert!(!schedule.matches(&time(0, 0, 10, 6, 3)));
+    }
+
+    #[test]
+    fn step_day_field_still_requires_other_day_field() {
+        let schedule = parse_schedule("0 0 */2 * 1").unwrap();
+        assert!(schedule.matches(&time(0, 0, 5, 6, 1)));
+        assert!(!schedule.matches(&time(0, 0, 6, 6, 1)));
+        assert!(!schedule.matches(&time(0, 0, 5, 6, 2)));
     }
 
     #[test]
