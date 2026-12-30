@@ -14,6 +14,7 @@ import { ViewerPanel } from "@/components/ui/overlays";
 interface FileEditorProps {
   entry: Pick<FileEntry, "name" | "path" | "size" | "modified">;
   onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
   infoOpen: boolean;
   onToggleInfo: () => void;
 }
@@ -21,6 +22,7 @@ interface FileEditorProps {
 export default function FileEditor({
   entry,
   onClose,
+  onDirtyChange,
   infoOpen,
   onToggleInfo,
 }: FileEditorProps) {
@@ -83,6 +85,14 @@ export default function FileEditor({
   };
 
   const isDirty = content !== originalContent;
+
+  useEffect(() => {
+    onDirtyChange(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    return () => onDirtyChange(false);
+  }, [onDirtyChange]);
 
   const infoButton = (
     <Button

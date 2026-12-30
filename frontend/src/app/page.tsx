@@ -12,6 +12,7 @@ import { MediaViewer } from "@/components/ui/media";
 import { Terminal } from "@/components/ui/terminal";
 import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
+import { Dialog } from "@/components/ui/overlays";
 import { ENV } from "@/config/env";
 import { TEXT } from "@/config/texts";
 import { MainView } from "@/config/views";
@@ -24,6 +25,8 @@ export default function Home() {
   const [mediaEntries, setMediaEntries] = useState<FileEntry[]>([]);
   const [terminalOpen, setTerminalOpen] = useState(ENV.terminalOpen);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   const { shortcuts } = useSettings();
 
   const handleFileSelect = useCallback(
@@ -38,7 +41,16 @@ export default function Home() {
     setSelectedFile(null);
     setMediaEntries([]);
     setInfoOpen(false);
+    setCloseConfirmOpen(false);
   }, []);
+
+  const requestCloseViewer = useCallback(() => {
+    if (editorDirty) {
+      setCloseConfirmOpen(true);
+      return;
+    }
+    closeViewer();
+  }, [editorDirty, closeViewer]);
 
   const navigate = useCallback((path: string) => {
     window.history.pushState(null, "", `?path=${encodeURIComponent(path)}`);
@@ -74,12 +86,16 @@ export default function Home() {
       if (event.key !== (shortcuts["close"] ?? "Escape")) return;
       if (document.fullscreenElement) return;
       event.preventDefault();
-      closeViewer();
+      if (closeConfirmOpen) {
+        setCloseConfirmOpen(false);
+        return;
+      }
+      requestCloseViewer();
     };
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [selectedFile, closeViewer, shortcuts]);
+  }, [selectedFile, requestCloseViewer, shortcuts, closeConfirmOpen]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas text-foreground">
@@ -146,7 +162,8 @@ export default function Home() {
               ) : (
                 <FileEditor
                   entry={selectedFile}
-                  onClose={closeViewer}
+                  onClose={requestCloseViewer}
+                  onDirtyChange={setEditorDirty}
                   infoOpen={infoOpen}
                   onToggleInfo={() => setInfoOpen((open) => !open)}
                 />
@@ -160,6 +177,41 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <Dialog
+        open={closeConfirmOpen}
+        title={TEXT.editor.unsavedTitle}
+        titleId="editor-unsaved-title"
+        onClose={() => setCloseConfirmOpen(false)}
+        closeOnEscape
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setCloseConfirmOpen(false)}
+            >
+              <Icon name="close" className="rotate-45" />{" "}
+              <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                setCloseConfirmOpen(false);
+                closeViewer();
+              }}
+            >
+              <Icon name="close" className="rotate-45" />{" "}
+              <span className="max-[801px]:hidden">
+                {TEXT.editor.closeWithoutSaving}
+              </span>
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">{TEXT.editor.unsavedWarning}</p>
+      </Dialog>
 
       <Button
         variant="primary"

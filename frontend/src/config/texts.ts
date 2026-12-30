@@ -326,6 +326,9 @@ export const TEXT = {
     fileLocation: "Ubicación",
     unknownFormat: "Sin extensión",
     binaryFile: "Este archivo es binario y no se puede editar como texto",
+    unsavedTitle: "Cambios sin guardar",
+    unsavedWarning: "Tienes cambios sin guardar. ¿Cerrar de todos modos?",
+    closeWithoutSaving: "Descartar y cerrar",
   },
   media: {
     openNewTab: "Abrir en nueva pestaña",
