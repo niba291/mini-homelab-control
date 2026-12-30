@@ -315,29 +315,16 @@ export async function deleteFile(
   }
 }
 
-export async function downloadFile(
-  path: string,
-  filename?: string
-): Promise<void> {
+export function downloadFile(path: string, filename?: string): void {
   const url = new URL(`/api/files/content`, window.location.origin);
   url.searchParams.set("path", path);
 
-  const res = await fetch(url.toString());
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Error de API ${res.status}: ${text || res.statusText}`);
-  }
-
-  const blob = await res.blob();
-  const blobUrl = URL.createObjectURL(blob);
-
   const a = document.createElement("a");
-  a.href = blobUrl;
+  a.href = url.toString();
   a.download = filename || path.split("/").pop() || "descarga";
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(blobUrl);
 }
 
 export interface CronTask {
