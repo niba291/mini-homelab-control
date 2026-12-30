@@ -1,5 +1,6 @@
 use axum::Router;
 
+pub mod admin;
 pub mod cron;
 pub mod files;
 pub mod health;
@@ -10,6 +11,7 @@ use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .nest("/admin", admin::routes::router())
         .nest("/cron", cron::routes::router())
         .nest("/health", health::routes::router())
         .nest("/files", files::routes::router())
