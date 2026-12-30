@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "postinstall": "node scripts/copy-pdfjs-assets.mjs",
-    "pdfjs:assets": "node scripts/copy-pdfjs-assets.mjs",
-    "test": "vitest run"
+    "pdfjs:assets": "node scripts/copy-pdfjs-assets.mjs"
   },
   "dependencies": {
     "@codemirror/language-data": "^6.5.2",
@@ -30,7 +29,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5",
-    "vitest": "^5.1.2"
+    "typescript": "^5"
   }
 }

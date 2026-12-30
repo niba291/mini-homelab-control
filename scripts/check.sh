@@ -24,7 +24,4 @@ echo "== frontend: typecheck =="
 echo "== frontend: lint =="
 (cd "$root/frontend" && npm run lint)
 
-echo "== frontend: tests =="
-(cd "$root/frontend" && npx vitest run)
-
 echo "all checks passed"

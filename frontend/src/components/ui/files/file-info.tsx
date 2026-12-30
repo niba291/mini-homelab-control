@@ -23,9 +23,6 @@ export default function FileInfoDetails({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setInfo(null);
     getFileInfo(path)
       .then((data) => {
         if (!cancelled) setInfo(data);
@@ -128,7 +125,7 @@ export function FileInfoViewer({ path, open, onClose }: FileInfoViewerProps) {
           </Button>
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto p-4">
-          <FileInfoDetails path={path} />
+          <FileInfoDetails key={path} path={path} />
         </div>
       </aside>
 
@@ -158,7 +155,7 @@ export function FileInfoViewer({ path, open, onClose }: FileInfoViewerProps) {
             </Button>
           </div>
           <div className="overflow-y-auto p-4">
-            <FileInfoDetails path={path} />
+            <FileInfoDetails key={path} path={path} />
           </div>
         </div>
       </div>
