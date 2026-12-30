@@ -234,6 +234,20 @@ html[data-glass="true"] .glass-panel {
   backdrop-filter: blur(18px) saturate(1.35);
 }
 
+html[data-glass="true"] .glass-item {
+  background-color: var(--surface-hover);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+
+html[data-glass="true"] .glass-item:hover {
+  background-color: var(--surface);
+}
+
+html[data-glass="true"] .glass-item[data-selected="true"] {
+  background-color: var(--primary-soft);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -140,7 +140,9 @@ function FileItem({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
+      data-selected={isSelected ? "true" : undefined}
       className={cn(
+        "glass-item",
         viewMode === "list"
           ? "relative grid grid-cols-[1fr_40px] md:grid-cols-[1fr_110px_190px_40px] gap-3 md:gap-4 px-4 py-2.5 items-center border-b border-border-subtle hover:bg-surface-hover cursor-pointer transition-colors group"
           : "relative flex min-w-0 flex-col gap-2 rounded-md border border-border-subtle p-2.5 hover:bg-surface-hover cursor-pointer transition-colors group",
