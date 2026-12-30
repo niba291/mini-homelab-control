@@ -115,6 +115,23 @@ export async function uploadFiles(
   }
 }
 
+async function findDirectory(parentPath: string, directoryName: string) {
+  let page = 1;
+
+  for (;;) {
+    const result = await listFiles(parentPath, {
+      q: directoryName,
+      page,
+      pageSize: 1000,
+    });
+    const existing = result.entries.find(
+      (entry) => entry.name === directoryName
+    );
+    if (existing || !result.has_more) return existing;
+    page += 1;
+  }
+}
+
 async function ensureDirectories(
   path: string,
   segments: string[],
@@ -125,10 +142,7 @@ async function ensureDirectories(
   for (const directoryName of segments) {
     const nextPath = joinPath(parentPath, directoryName);
     if (!verified.has(nextPath)) {
-      const current = await listFiles(parentPath);
-      const existing = current.entries.find(
-        (entry) => entry.name === directoryName
-      );
+      const existing = await findDirectory(parentPath, directoryName);
       if (existing && !existing.is_dir) {
         throw new Error(`${directoryName} is not a directory`);
       }
