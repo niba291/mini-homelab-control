@@ -6,18 +6,22 @@ import { Button } from "@/components/ui/buttons";
 import Icon from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/overlays";
 import { Input, Textarea } from "@/components/ui/inputs";
-import { useCronTasks } from "@/hooks/use-cron-tasks";
 
 interface CronTaskCreateDialogProps {
   open: boolean;
   onClose: () => void;
+  onCreate: (input: {
+    name: string;
+    schedule: string;
+    command: string;
+  }) => Promise<void>;
 }
 
 export default function CronTaskCreateDialog({
   open,
   onClose,
+  onCreate,
 }: CronTaskCreateDialogProps) {
-  const { createTask } = useCronTasks();
   const [name, setName] = useState("");
   const [schedule, setSchedule] = useState("*/5 * * * *");
   const [command, setCommand] = useState("");
@@ -30,7 +34,7 @@ export default function CronTaskCreateDialog({
     setError(null);
 
     try {
-      await createTask({ name, schedule, command });
+      await onCreate({ name, schedule, command });
       setName("");
       setSchedule("*/5 * * * *");
       setCommand("");

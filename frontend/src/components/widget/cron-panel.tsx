@@ -18,6 +18,7 @@ export default function CronPanel() {
     loading,
     error,
     reload,
+    createTask,
     removeTask,
   } = useCronTasks();
   const [createOpen, setCreateOpen] = useState(false);
@@ -130,7 +131,11 @@ export default function CronPanel() {
         </div>
       )}
 
-      <CronTaskCreateDialog open={createOpen} onClose={() => setCreateOpen(false)} />
+      <CronTaskCreateDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreate={createTask}
+      />
 
       <CronTaskDeleteDialog
         task={deleting}
