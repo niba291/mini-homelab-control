@@ -33,8 +33,6 @@ The backend reads these environment variables:
 
 | Variable | Default | Range |
 | --- | --- | --- |
-| `POCKET_HOST` | `127.0.0.1` | dirección de escucha |
-| `POCKET_PORT` | `8080` | puerto |
 | `POCKET_THUMB_WIDTH` | `320` | 64-1024 |
 | `POCKET_THUMB_CACHE_MB` | `512` | 1-10240 |
 | `POCKET_THUMB_CONCURRENCY` | `2` | 1-8 |
@@ -46,8 +44,6 @@ The backend reads these environment variables:
 | `POCKET_TERMINAL_SESSIONS` | `4` | 1-16 |
 | `POCKET_TERMINAL_ORIGINS` | — | lista separada por comas |
 | `POCKET_SHELL` | `$SHELL` | ruta o nombre del shell |
-
-The API has no built-in authentication. The backend binds to `127.0.0.1` by default; for LAN or remote access, use a private network such as Tailscale or put it behind an authenticating reverse proxy, and set `POCKET_HOST=0.0.0.0` only when you need it.
 
 Thumbnail cache pruning is FIFO by file creation time (the `.jpg` mtime): when the cache exceeds `POCKET_THUMB_CACHE_MB`, the oldest entries are deleted first. A cache hit does not refresh the entry. The cache is pruned at startup and then every `POCKET_THUMB_PRUNE_INTERVAL_SECS` seconds.
 
@@ -67,7 +63,9 @@ By default the browser uses `ws://<current-host>:8080/api/terminal/ws` (or `wss:
 NEXT_PUBLIC_TERMINAL_WS_URL=ws://192.168.1.71:8080 npm run build
 ```
 
-The backend must be reachable on the WebSocket port. The endpoint validates `cwd` inside `POCKET_ROOT`, limits concurrent sessions with `POCKET_TERMINAL_SESSIONS`, and only accepts browser origins that match the request host or `POCKET_TERMINAL_ORIGINS` (comma-separated full origins such as `http://192.168.1.20:3000`). A full protocol description is in `docs/api/TERMINAL/WEBSOCKET.yml`.
+The backend must be reachable on the WebSocket port. The endpoint validates `cwd` inside `POCKET_ROOT`, limits concurrent sessions with `POCKET_TERMINAL_SESSIONS`, and only accepts browser origins that match the request host, `localhost`, private LAN/Tailscale addresses, or `POCKET_TERMINAL_ORIGINS`. A full protocol description is in `docs/api/TERMINAL/WEBSOCKET.yml`.
+
+Like the rest of the API, the terminal has no authentication. Keep it on a trusted LAN or Tailscale network, or put it behind an authenticating reverse proxy.
 
 ## Development
 

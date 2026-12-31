@@ -3,7 +3,7 @@ use axum::{
     http::{Method, Uri},
 };
 
-use tower_http::trace::TraceLayer;
+use tower_http::{cors::CorsLayer, trace::TraceLayer};
 
 use crate::{core::error::AppError, modules, state::AppState};
 
@@ -19,10 +19,13 @@ pub fn create_app(state: AppState) -> Router {
     modules::files::spawn_background_tasks(state.clone());
     modules::cron::routes::spawn_scheduler(state.clone());
 
+    let cors = CorsLayer::permissive();
+
     Router::new()
         .nest("/api", modules::router())
         .fallback(not_found)
         .method_not_allowed_fallback(method_not_allowed)
         .layer(TraceLayer::new_for_http())
+        .layer(cors)
         .with_state(state)
 }

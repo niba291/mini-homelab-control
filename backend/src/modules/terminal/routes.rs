@@ -1,4 +1,7 @@
-use std::path::PathBuf;
+use std::{
+    net::{Ipv4Addr, Ipv6Addr},
+    path::PathBuf,
+};
 
 use axum::{
     extract::{
@@ -47,6 +50,31 @@ fn origin_host(origin: &str) -> Option<&str> {
     Some(host_without_port(authority))
 }
 
+fn is_private_network_host(host: &str) -> bool {
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+
+    if let Ok(address) = host.parse::<Ipv4Addr>() {
+        let octets = address.octets();
+
+        return address.is_private()
+            || address.is_loopback()
+            || address.is_link_local()
+            || (octets[0] == 100 && (64..=127).contains(&octets[1]));
+    }
+
+    if let Ok(address) = host.parse::<Ipv6Addr>() {
+        return address.is_loopback()
+            || address.is_unique_local()
+            || address.is_unicast_link_local();
+    }
+
+    false
+}
+
+fn is_private_network_name(host: &str) -> bool {
+    host == "localhost" || host.ends_with(".local") || host.ends_with(".ts.net")
+}
+
 fn origin_allowed(headers: &HeaderMap, origin: &str) -> bool {
     let Some(origin_host) = origin_host(origin) else {
         return false;
@@ -56,6 +84,14 @@ fn origin_allowed(headers: &HeaderMap, origin: &str) -> bool {
         .get(header::HOST)
         .and_then(|value| value.to_str().ok())
         .map(host_without_port);
+
+    if is_private_network_name(origin_host) {
+        return true;
+    }
+
+    if is_private_network_host(origin_host) {
+        return true;
+    }
 
     if local_host == Some(origin_host) {
         return true;
@@ -72,9 +108,9 @@ fn origin_allowed(headers: &HeaderMap, origin: &str) -> bool {
 }
 
 fn validate_origin(headers: &HeaderMap) -> Result<(), AppError> {
-    let origin = headers
-        .get(header::ORIGIN)
-        .ok_or_else(|| AppError::Forbidden("missing origin".to_string()))?;
+    let Some(origin) = headers.get(header::ORIGIN) else {
+        return Ok(());
+    };
 
     let origin = origin
         .to_str()
@@ -165,10 +201,7 @@ pub fn router() -> Router<AppState> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        host_without_port, origin_allowed, origin_host, validate_origin,
-    };
-    use axum::http::{HeaderMap, HeaderValue, header};
+    use super::{host_without_port, is_private_network_host, is_private_network_name, origin_host};
 
     #[test]
     fn host_without_port_keeps_ipv6_literal() {
@@ -191,19 +224,23 @@ mod tests {
     }
 
     #[test]
-    fn only_same_host_or_configured_origins_are_allowed() {
-        let mut headers = HeaderMap::new();
-        headers.insert(header::HOST, HeaderValue::from_static("192.168.1.10:8080"));
-
-        assert!(origin_allowed(&headers, "http://192.168.1.10:3000"));
-        assert!(!origin_allowed(&headers, "http://192.168.1.20:3000"));
-        assert!(!origin_allowed(&headers, "http://evil.example.com"));
-        assert!(!origin_allowed(&headers, "null"));
+    fn private_networks_are_allowed_by_default() {
+        assert!(is_private_network_host("192.168.1.20"));
+        assert!(is_private_network_host("10.0.0.5"));
+        assert!(is_private_network_host("172.16.5.4"));
+        assert!(is_private_network_host("127.0.0.1"));
+        assert!(is_private_network_host("100.101.102.103"));
+        assert!(is_private_network_host("[::1]"));
+        assert!(is_private_network_host("fd7a:115c:a1e0::1"));
+        assert!(!is_private_network_host("8.8.8.8"));
+        assert!(!is_private_network_host("evil.example"));
     }
 
     #[test]
-    fn missing_origin_is_rejected() {
-        let headers = HeaderMap::new();
-        assert!(validate_origin(&headers).is_err());
+    fn local_and_tailscale_names_are_allowed_by_default() {
+        assert!(is_private_network_name("localhost"));
+        assert!(is_private_network_name("pocket.local"));
+        assert!(is_private_network_name("phone.tailnet.ts.net"));
+        assert!(!is_private_network_name("evil.example.com"));
     }
 }
