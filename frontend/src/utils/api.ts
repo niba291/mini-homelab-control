@@ -444,3 +444,27 @@ export async function dockerAction(
   );
   await requestJson<unknown>(url, { method: "POST" });
 }
+
+export interface AppCheckResult {
+  url: string;
+  online: boolean;
+  status: number | null;
+  response_ms: number | null;
+  checked_at: number;
+  error: string | null;
+}
+
+export interface AppCheckResponse {
+  results: AppCheckResult[];
+}
+
+export async function checkApps(urls: string[]): Promise<AppCheckResponse> {
+  return requestJson<AppCheckResponse>(`/api/monitor/check`, {
+    method: "POST",
+    body: JSON.stringify({ urls }),
+  });
+}
+
+export function appIconUrl(url: string): string {
+  return `/api/monitor/icon?url=${encodeURIComponent(url)}`;
+}
