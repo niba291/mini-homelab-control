@@ -20,12 +20,33 @@ interface BreadcrumbProps {
   onDropOnPath?: (entries: FileEntry[], path: string) => void;
 }
 
+function normalizePath(value: string): string {
+  const trimmed = value.trim().replace(/\\/g, "/");
+  if (!trimmed) return "/";
+  const normalized = `/${trimmed.replace(/^\/+/, "")}`.replace(/\/+/g, "/");
+  return normalized.length > 1 ? normalized.replace(/\/+$/, "") : normalized;
+}
+
 export default function Breadcrumb({
   items,
   onSelect,
   onDropOnPath,
 }: BreadcrumbProps) {
   const [dropPath, setDropPath] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const currentPath = items.length > 0 ? items[items.length - 1].path : "/";
+
+  const startEditing = () => {
+    setDraft(currentPath);
+    setEditing(true);
+  };
+
+  const commitPath = () => {
+    const target = normalizePath(draft);
+    setEditing(false);
+    if (target !== currentPath) onSelect(target);
+  };
 
   const handleDragOver = (e: React.DragEvent, path: string) => {
     e.preventDefault();
@@ -53,8 +74,40 @@ export default function Breadcrumb({
       ? "ring-2 ring-primary bg-primary-soft"
       : "";
 
+  if (editing) {
+    return (
+      <div className="min-w-0 flex-1">
+        <input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitPath();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setEditing(false);
+            }
+          }}
+          onBlur={() => setEditing(false)}
+          autoFocus
+          onFocus={(event) => event.currentTarget.select()}
+          aria-label={TEXT.label.path}
+          placeholder="/"
+          spellCheck={false}
+          autoComplete="off"
+          className="h-9 w-full min-w-0 rounded-full border border-transparent bg-surface-muted px-3 py-2 text-sm font-medium text-foreground outline-none focus:border-primary/40 focus:bg-surface focus:ring-2 focus:ring-primary/40"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-stretch gap-0.5 overflow-x-auto no-scrollbar text-sm">
+    <div
+      onDoubleClick={startEditing}
+      className="flex min-w-0 flex-1 items-stretch gap-0.5 overflow-x-auto no-scrollbar text-sm"
+    >
       <div
         onDragOver={(e) => handleDragOver(e, "/")}
         onDragLeave={handleDragLeave}
