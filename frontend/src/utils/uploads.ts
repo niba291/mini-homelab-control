@@ -1,4 +1,10 @@
-import { createDirectory, listFiles, uploadFile } from "@/utils/api";
+import {
+  createDirectory,
+  listFiles,
+  uploadFile,
+  UploadConflictError,
+  type UploadProgress,
+} from "@/utils/api";
 import { TEXT } from "@/config/texts";
 import { joinPath } from "@/utils/paths";
 
@@ -95,12 +101,16 @@ export async function uploadFiles(
         segments,
         verifiedDirectories
       );
-      await uploadFile(joinPath(parentPath, fileName), file, (progress) => {
-        onUpdate(job.id, {
-          progress: progress.percent,
-          loaded: progress.loaded,
-        });
-      });
+      await uploadFileConfirmed(
+        joinPath(parentPath, fileName),
+        file,
+        (progress) => {
+          onUpdate(job.id, {
+            progress: progress.percent,
+            loaded: progress.loaded,
+          });
+        }
+      );
       onUpdate(job.id, {
         progress: 100,
         loaded: job.size,
@@ -112,6 +122,20 @@ export async function uploadFiles(
         error: err instanceof Error ? err.message : TEXT.error.uploadFile,
       });
     }
+  }
+}
+
+async function uploadFileConfirmed(
+  path: string,
+  file: File,
+  onProgress: (progress: UploadProgress) => void
+) {
+  try {
+    await uploadFile(path, file, onProgress);
+  } catch (err) {
+    if (!(err instanceof UploadConflictError)) throw err;
+    if (!window.confirm(TEXT.message.confirmOverwrite(file.name))) throw err;
+    await uploadFile(path, file, onProgress, true);
   }
 }
 

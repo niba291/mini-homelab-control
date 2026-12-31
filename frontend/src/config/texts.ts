@@ -92,6 +92,8 @@ export const TEXT = {
     filesSelected: (count: number) => `${count} archivos seleccionados`,
     uploadComplete: "Subida completada",
     uploadFailed: "Subida fallida",
+    confirmOverwrite: (name: string) =>
+      `El archivo "${name}" ya existe. ¿Quieres reemplazarlo?`,
     clearUploads: "Limpiar",
   },
   error: {

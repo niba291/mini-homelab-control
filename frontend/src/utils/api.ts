@@ -76,6 +76,13 @@ export interface UploadProgress {
   percent: number;
 }
 
+export class UploadConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UploadConflictError";
+  }
+}
+
 export interface ProcessInfo {
   pid: number;
   ppid: number;
@@ -241,11 +248,12 @@ export async function createDirectory(path: string): Promise<void> {
 export async function uploadFile(
   path: string,
   file: File,
-  onProgress?: (progress: UploadProgress) => void
+  onProgress?: (progress: UploadProgress) => void,
+  overwrite = false
 ): Promise<void> {
   const url = new URL(`/api/files/content`, window.location.origin);
   url.searchParams.set("path", path);
-  url.searchParams.set("overwrite", "true");
+  if (overwrite) url.searchParams.set("overwrite", "true");
 
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -266,7 +274,14 @@ export async function uploadFile(
         onProgress?.({ loaded: file.size, total: file.size, percent: 100 });
         resolve();
       } else {
-        reject(new Error(`Error de API ${xhr.status}: ${xhr.responseText || xhr.statusText}`));
+        const message =
+          readApiError(xhr.responseText) ||
+          `Error de API ${xhr.status}: ${xhr.statusText}`;
+        reject(
+          xhr.status === 409
+            ? new UploadConflictError(message)
+            : new Error(message)
+        );
       }
     };
 
