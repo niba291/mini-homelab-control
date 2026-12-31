@@ -133,6 +133,19 @@ export const TEXT = {
     remove: "Eliminar",
     open: "Abrir",
   },
+  recent: {
+    title: "Recientes",
+    count: (count: number) =>
+      `${count} ${count === 1 ? "elemento" : "elementos"}`,
+    sortRecent: "Recientes",
+    sortTop: "Más visitados",
+    visits: (count: number) =>
+      `${count} ${count === 1 ? "visita" : "visitas"}`,
+    lastVisit: (date: string) => `Última visita: ${date}`,
+    empty: "Todavía no hay elementos recientes",
+    emptyHint:
+      "Las carpetas que abras y los archivos que visites aparecerán aquí.",
+  },
   admin: {
     title: "Administración",
   },
@@ -279,12 +292,12 @@ export const TEXT = {
     },
     transfer: {
       title: "Importar y exportar",
-      hint: "Guarda o restaura ajustes, atajos de teclado, comandos guardados, historial, aplicaciones y vista de archivos.",
+      hint: "Guarda o restaura ajustes, atajos de teclado, comandos guardados, historial, aplicaciones, recientes y vista de archivos.",
       export: "Exportar configuración",
       import: "Importar configuración",
       exported: "Configuración exportada.",
       includes:
-        "El archivo incluye ajustes, colores, atajos, comandos guardados, historial del terminal, aplicaciones y vista de archivos.",
+        "El archivo incluye ajustes, colores, atajos, comandos guardados, historial del terminal, aplicaciones, recientes y vista de archivos.",
       invalid: "El archivo no es una configuración válida.",
       tooLarge: "El archivo es demasiado grande.",
       importError: "No se pudo importar la configuración.",

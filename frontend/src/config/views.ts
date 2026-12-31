@@ -1,1 +1,1 @@
-export type MainView = "files" | "apps" | "admin";
+export type MainView = "files" | "recent" | "apps" | "admin";

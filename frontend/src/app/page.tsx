@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileEntry } from "@/utils/api";
 import { getMediaType } from "@/utils/media";
+import { getParentPath } from "@/utils/paths";
+import { recordRecentVisit } from "@/config/recent";
 import Sidebar from "@/components/widget/sidebar";
 import FileList from "@/components/widget/file-list";
+import RecentPanel from "@/components/widget/recent-panel";
 import AppsPanel from "@/components/widget/apps-panel";
 import AdminPanel from "@/components/widget/admin-panel";
 import { FileEditor, FileInfoViewer } from "@/components/ui/files";
@@ -27,7 +30,18 @@ export default function Home() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
+  const initialVisitRecorded = useRef(false);
+  const lastRecordedFile = useRef<string | null>(null);
   const { shortcuts } = useSettings();
+
+  const recordFolderVisit = useCallback((path: string) => {
+    const parts = path.split("/").filter(Boolean);
+    recordRecentVisit(
+      path,
+      parts[parts.length - 1] ?? TEXT.sidebar.drive,
+      "folder"
+    );
+  }, []);
 
   const handleFileSelect = useCallback(
     (entry: FileEntry, entries: FileEntry[]) => {
@@ -52,17 +66,27 @@ export default function Home() {
     closeViewer();
   }, [editorDirty, closeViewer]);
 
-  const navigate = useCallback((path: string) => {
-    window.history.pushState(null, "", `?path=${encodeURIComponent(path)}`);
-    setCurrentPath(path);
-    setView("files");
-    closeViewer();
-  }, [closeViewer]);
+  const navigate = useCallback(
+    (path: string) => {
+      recordFolderVisit(path);
+      window.history.pushState(null, "", `?path=${encodeURIComponent(path)}`);
+      setCurrentPath(path);
+      setView("files");
+      closeViewer();
+    },
+    [closeViewer, recordFolderVisit]
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const initialPath = params.get("path") || ENV.initialPath;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCurrentPath(params.get("path") || ENV.initialPath);
+    setCurrentPath(initialPath);
+
+    if (!initialVisitRecorded.current) {
+      initialVisitRecorded.current = true;
+      recordFolderVisit(initialPath);
+    }
 
     const handlePop = () => {
       const p =
@@ -71,11 +95,34 @@ export default function Home() {
       setCurrentPath(p);
       setView("files");
       closeViewer();
+      recordFolderVisit(p);
     };
 
     window.addEventListener("popstate", handlePop);
     return () => window.removeEventListener("popstate", handlePop);
-  }, [closeViewer]);
+  }, [closeViewer, recordFolderVisit]);
+
+  useEffect(() => {
+    if (!selectedFile) {
+      lastRecordedFile.current = null;
+      return;
+    }
+    if (selectedFile.is_dir || lastRecordedFile.current === selectedFile.path) {
+      return;
+    }
+    lastRecordedFile.current = selectedFile.path;
+    recordRecentVisit(selectedFile.path, selectedFile.name, "file");
+  }, [selectedFile]);
+
+  const openRecentFile = useCallback(
+    (entry: FileEntry) => {
+      const parent = getParentPath(entry.path);
+      if (parent) navigate(parent);
+      setSelectedFile(entry);
+      setMediaEntries([entry]);
+    },
+    [navigate]
+  );
 
   const mediaType = selectedFile ? getMediaType(selectedFile.name) : "none";
 
@@ -112,6 +159,11 @@ export default function Home() {
         <div className="flex-1 min-h-0">
           {view === "apps" ? (
             <AppsPanel />
+          ) : view === "recent" ? (
+            <RecentPanel
+              onOpenFolder={navigate}
+              onOpenFile={openRecentFile}
+            />
           ) : view === "admin" ? (
             <AdminPanel />
           ) : (
