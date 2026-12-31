@@ -3,6 +3,7 @@ use std::{
     sync::{Mutex, OnceLock},
 };
 
+use tokio::sync::Semaphore;
 use ureq::{http::header, ResponseExt};
 use url::Url;
 
@@ -13,6 +14,9 @@ use super::probe::{agent, validate_url};
 const HTML_LIMIT: u64 = 256 * 1024;
 const ICON_LIMIT: u64 = 512 * 1024;
 const CACHE_LIMIT: usize = 128;
+const ICON_CONCURRENCY: usize = 4;
+
+static ICON_SEMAPHORE: Semaphore = Semaphore::const_new(ICON_CONCURRENCY);
 
 #[derive(Clone)]
 pub(super) struct CachedIcon {
@@ -36,11 +40,18 @@ pub(super) async fn fetch_cached(app_url: &str) -> Result<CachedIcon, AppError> 
         return Ok(cached.clone());
     }
 
-    let fetch_base = base.clone();
-    let icon = tokio::task::spawn_blocking(move || fetch_icon(&fetch_base))
+    let permit = ICON_SEMAPHORE
+        .acquire()
         .await
-        .map_err(|_| AppError::Unavailable("No se pudo obtener el icono".to_string()))?
-        .ok_or_else(|| AppError::NotFound("No se encontró icono para la aplicación".to_string()))?;
+        .map_err(|_| AppError::Unavailable("No se pudo obtener el icono".to_string()))?;
+    let fetch_base = base.clone();
+    let icon = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        fetch_icon(&fetch_base)
+    })
+    .await
+    .map_err(|_| AppError::Unavailable("No se pudo obtener el icono".to_string()))?
+    .ok_or_else(|| AppError::NotFound("No se encontró icono para la aplicación".to_string()))?;
 
     if let Ok(mut guard) = cache().lock() {
         if guard.len() >= CACHE_LIMIT {
@@ -232,7 +243,8 @@ fn extract_attr(tag: &str, name: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_icon_href, sniff_image};
+    use super::{extract_icon_href, fetch_cached, sniff_image};
+    use crate::core::error::AppError;
 
     #[test]
     fn extracts_icon_link_from_html() {
@@ -249,6 +261,14 @@ mod tests {
     fn ignores_non_icon_links() {
         let html = r#"<link rel="stylesheet" href="/style.css"><link rel="preload" href="/font.woff">"#;
         assert!(extract_icon_href(html).is_none());
+    }
+
+    #[tokio::test]
+    async fn rejects_blocked_icon_urls() {
+        let result = fetch_cached("http://127.0.0.1:8080/favicon.ico").await;
+        assert!(matches!(result, Err(AppError::BadRequest(_))));
+        let result = fetch_cached("http://169.254.169.254/latest/meta-data/").await;
+        assert!(matches!(result, Err(AppError::BadRequest(_))));
     }
 
     #[test]

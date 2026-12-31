@@ -13,6 +13,7 @@ pub enum AppError {
     BadRequest(String),
     Forbidden(String),
     Conflict(String),
+    TooManyRequests(String),
     MethodNotAllowed(String),
     Unavailable(String),
     #[allow(dead_code)]
@@ -32,6 +33,7 @@ impl AppError {
             AppError::BadRequest(message) => (StatusCode::BAD_REQUEST, "bad_request", message),
             AppError::Forbidden(message) => (StatusCode::FORBIDDEN, "forbidden", message),
             AppError::Conflict(message) => (StatusCode::CONFLICT, "conflict", message),
+            AppError::TooManyRequests(message) => (StatusCode::TOO_MANY_REQUESTS, "too_many_requests", message),
             AppError::MethodNotAllowed(message) => (StatusCode::METHOD_NOT_ALLOWED, "method_not_allowed", message),
             AppError::Unavailable(message) => (StatusCode::SERVICE_UNAVAILABLE, "service_unavailable", message),
             AppError::Internal(detail) => {
@@ -60,6 +62,7 @@ impl std::fmt::Display for AppError {
             | AppError::BadRequest(message)
             | AppError::Forbidden(message)
             | AppError::Conflict(message)
+            | AppError::TooManyRequests(message)
             | AppError::MethodNotAllowed(message)
             | AppError::Unavailable(message)
             | AppError::Internal(message) => f.write_str(message),

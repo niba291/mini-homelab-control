@@ -4,6 +4,8 @@ mod core;
 mod modules;
 mod state;
 
+use std::net::SocketAddr;
+
 use anyhow::Result;
 use tokio::net::TcpListener;
 use tracing::info;
@@ -26,7 +28,11 @@ async fn main() -> Result<()> {
 
     info!("Pocket Server running on http://{addr}");
 
-    axum::serve(listener, app).await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .await?;
 
     Ok(())
 }

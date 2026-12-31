@@ -1,7 +1,9 @@
+use std::net::SocketAddr;
+
 use axum::{
     Json, Router,
     body::Body,
-    extract::Query,
+    extract::{ConnectInfo, Query},
     http::{header, Response},
     routing::{get, post},
 };
@@ -12,6 +14,7 @@ use crate::{core::error::AppError, state::AppState};
 use super::{
     icon,
     probe::{self, CheckResult, MAX_URLS},
+    rate_limit,
 };
 
 #[derive(Deserialize)]
@@ -30,12 +33,18 @@ struct IconQuery {
 }
 
 async fn check(
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Json(request): Json<CheckRequest>,
 ) -> Result<Json<CheckResponse>, AppError> {
     if request.urls.len() > MAX_URLS {
         return Err(AppError::BadRequest(format!(
             "too many urls: maximum is {MAX_URLS}"
         )));
+    }
+    if !rate_limit::allow_check(addr.ip()) {
+        return Err(AppError::TooManyRequests(
+            "too many monitor checks".to_string(),
+        ));
     }
 
     let results = probe::check_many(request.urls).await;
@@ -59,8 +68,14 @@ fn icon_response(icon: icon::CachedIcon) -> Result<Response<Body>, AppError> {
 }
 
 async fn icon_proxy(
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
     Query(query): Query<IconQuery>,
 ) -> Result<Response<Body>, AppError> {
+    if !rate_limit::allow_icon(addr.ip()) {
+        return Err(AppError::TooManyRequests(
+            "too many icon requests".to_string(),
+        ));
+    }
     let icon = icon::fetch_cached(&query.url).await?;
     icon_response(icon)
 }
