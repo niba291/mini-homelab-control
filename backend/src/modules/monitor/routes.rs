@@ -42,19 +42,85 @@ async fn check(
     Ok(Json(CheckResponse { results }))
 }
 
+fn icon_response(icon: icon::CachedIcon) -> Result<Response<Body>, AppError> {
+    let sandbox = icon.content_type == "image/svg+xml";
+    let mut builder = Response::builder()
+        .header(header::CONTENT_TYPE, icon.content_type)
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(header::CACHE_CONTROL, "public, max-age=86400");
+
+    if sandbox {
+        builder = builder.header(header::CONTENT_SECURITY_POLICY, "sandbox");
+    }
+
+    builder
+        .body(Body::from(icon.bytes))
+        .map_err(|error| AppError::Internal(format!("failed to build icon response: {error}")))
+}
+
 async fn icon_proxy(
     Query(query): Query<IconQuery>,
 ) -> Result<Response<Body>, AppError> {
     let icon = icon::fetch_cached(&query.url).await?;
-    Response::builder()
-        .header(header::CONTENT_TYPE, icon.content_type)
-        .header(header::CACHE_CONTROL, "public, max-age=86400")
-        .body(Body::from(icon.bytes))
-        .map_err(|error| AppError::Internal(format!("failed to build icon response: {error}")))
+    icon_response(icon)
 }
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/check", post(check))
         .route("/icon", get(icon_proxy))
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::http::{StatusCode, header};
+
+    use super::icon_response;
+    use crate::modules::monitor::icon::CachedIcon;
+
+    fn icon(content_type: &str) -> CachedIcon {
+        CachedIcon {
+            bytes: b"<svg></svg>".to_vec(),
+            content_type: content_type.to_string(),
+        }
+    }
+
+    #[test]
+    fn svg_icons_are_sandboxed() {
+        let response = icon_response(icon("image/svg+xml")).unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CONTENT_SECURITY_POLICY)
+                .unwrap(),
+            "sandbox"
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get(header::X_CONTENT_TYPE_OPTIONS)
+                .unwrap(),
+            "nosniff"
+        );
+    }
+
+    #[test]
+    fn raster_icons_are_not_sandboxed() {
+        let response = icon_response(icon("image/png")).unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response
+            .headers()
+            .get(header::CONTENT_SECURITY_POLICY)
+            .is_none());
+        assert_eq!(
+            response
+                .headers()
+                .get(header::X_CONTENT_TYPE_OPTIONS)
+                .unwrap(),
+            "nosniff"
+        );
+    }
 }
