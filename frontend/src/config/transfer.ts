@@ -6,6 +6,12 @@ import {
   writeStoredApps,
 } from "@/config/apps";
 import {
+  FavoriteItem,
+  parseFavoriteItems,
+  readFavoriteItems,
+  writeFavoriteItems,
+} from "@/config/favorites";
+import {
   parseRecentItems,
   readRecentItems,
   RecentItem,
@@ -50,6 +56,7 @@ export interface WebConfigSnapshot {
   savedCommands: SavedCommand[];
   terminalHistory: string[];
   apps: HomelabApp[];
+  favorites: FavoriteItem[];
   recent: RecentItem[];
   viewOptions: ViewOptions;
 }
@@ -90,6 +97,7 @@ export function buildWebConfig(): WebConfigSnapshot {
     savedCommands: readSavedCommands(),
     terminalHistory: readHistory(),
     apps: readStoredApps(),
+    favorites: readFavoriteItems(),
     recent: readRecentItems(),
     viewOptions: readViewOptions(),
   };
@@ -127,6 +135,10 @@ export function parseWebConfig(raw: string): WebConfigSnapshot | null {
     savedCommands: parseSavedCommands(parsed.savedCommands),
     terminalHistory: parseHistory(parsed.terminalHistory),
     apps: parseStoredApps(parsed.apps),
+    favorites:
+      parsed.favorites === undefined
+        ? readFavoriteItems()
+        : parseFavoriteItems(parsed.favorites),
     recent:
       parsed.recent === undefined
         ? readRecentItems()
@@ -144,6 +156,7 @@ export function applyWebConfig(config: WebConfigSnapshot): void {
   writeSavedCommands(config.savedCommands);
   writeHistory(config.terminalHistory);
   writeStoredApps(config.apps);
+  writeFavoriteItems(config.favorites);
   writeRecentItems(config.recent);
   window.localStorage.setItem(
     VIEW_OPTIONS_STORAGE_KEY,

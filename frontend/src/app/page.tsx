@@ -7,6 +7,7 @@ import { getParentPath } from "@/utils/paths";
 import { recordRecentVisit } from "@/config/recent";
 import Sidebar from "@/components/widget/sidebar";
 import FileList from "@/components/widget/file-list";
+import FavoritesPanel from "@/components/widget/favorites-panel";
 import RecentPanel from "@/components/widget/recent-panel";
 import AppsPanel from "@/components/widget/apps-panel";
 import AdminPanel from "@/components/widget/admin-panel";
@@ -114,7 +115,7 @@ export default function Home() {
     recordRecentVisit(selectedFile.path, selectedFile.name, "file");
   }, [selectedFile]);
 
-  const openRecentFile = useCallback(
+  const openFileFromPanel = useCallback(
     (entry: FileEntry) => {
       const parent = getParentPath(entry.path);
       if (parent) navigate(parent);
@@ -159,10 +160,15 @@ export default function Home() {
         <div className="flex-1 min-h-0">
           {view === "apps" ? (
             <AppsPanel />
+          ) : view === "favorites" ? (
+            <FavoritesPanel
+              onOpenFolder={navigate}
+              onOpenFile={openFileFromPanel}
+            />
           ) : view === "recent" ? (
             <RecentPanel
               onOpenFolder={navigate}
-              onOpenFile={openRecentFile}
+              onOpenFile={openFileFromPanel}
             />
           ) : view === "admin" ? (
             <AdminPanel />

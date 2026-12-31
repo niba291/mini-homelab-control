@@ -89,6 +89,17 @@ export default function Sidebar({
         <ListItem
           size="lg"
           pill
+          active={view === "favorites"}
+          activeVariant="neutral"
+          leading={<span className="text-base leading-none"><Icon name="favorite" className={ICON_COLORS.favorite} /></span>}
+          onClick={() => onOpenView("favorites")}
+        >
+          {TEXT.favorites.title}
+        </ListItem>
+
+        <ListItem
+          size="lg"
+          pill
           active={view === "recent"}
           activeVariant="neutral"
           leading={<span className="text-base leading-none"><Icon name="recent" className={ICON_COLORS.recent} /></span>}

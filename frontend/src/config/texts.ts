@@ -34,6 +34,8 @@ export const TEXT = {
     deleteMany: (count: number) => `Eliminar ${count} elementos`,
     uploadFile: "Subir archivo",
     uploadFolder: "Subir carpeta",
+    favorite: "Añadir a favoritos",
+    unfavorite: "Quitar de favoritos",
   },
   button: {
     new: "Nuevo",
@@ -151,6 +153,14 @@ export const TEXT = {
     errors: {
       check: "Error al comprobar las aplicaciones",
     },
+  },
+  favorites: {
+    title: "Favoritos",
+    count: (count: number) =>
+      `${count} ${count === 1 ? "elemento" : "elementos"}`,
+    empty: "Todavía no hay favoritos",
+    emptyHint:
+      "Marca archivos o carpetas como favoritos desde el menú de acciones.",
   },
   recent: {
     title: "Recientes",
@@ -311,12 +321,12 @@ export const TEXT = {
     },
     transfer: {
       title: "Importar y exportar",
-      hint: "Guarda o restaura ajustes, atajos de teclado, comandos guardados, historial, aplicaciones, recientes y vista de archivos.",
+      hint: "Guarda o restaura ajustes, atajos de teclado, comandos guardados, historial, aplicaciones, favoritos, recientes y vista de archivos.",
       export: "Exportar configuración",
       import: "Importar configuración",
       exported: "Configuración exportada.",
       includes:
-        "El archivo incluye ajustes, colores, atajos, comandos guardados, historial del terminal, aplicaciones, recientes y vista de archivos.",
+        "El archivo incluye ajustes, colores, atajos, comandos guardados, historial del terminal, aplicaciones, favoritos, recientes y vista de archivos.",
       invalid: "El archivo no es una configuración válida.",
       tooLarge: "El archivo es demasiado grande.",
       importError: "No se pudo importar la configuración.",

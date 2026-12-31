@@ -86,6 +86,7 @@ export const ICON_PATHS = {
     "M14.23 19v-1h3.1l-3.52-3.521l.713-.713L18 17.242v-2.954h1V19zm-8.522 0L5 18.292L17.292 6h-3.061V5H19v4.712h-1V6.708zm3.678-8.925L5 5.689L5.689 5l4.386 4.387z",
   "smart-display":
     "M10 15.577L15.577 12L10 8.423zM4.616 19q-.691 0-1.153-.462T3 17.384V6.616q0-.691.463-1.153T4.615 5h14.77q.69 0 1.152.463T21 6.616v10.769q0 .69-.463 1.153T19.385 19z",
+  star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2L9.19 8.63L2 9.24l5.46 4.73L5.82 21z",
   terminal:
     "M4.616 19q-.691 0-1.153-.462T3 17.384V6.616q0-.691.463-1.153T4.615 5h14.77q.69 0 1.152.463T21 6.616v10.769q0 .69-.463 1.153T19.385 19zm0-1h14.769q.23 0 .423-.192t.192-.424V8H4v9.385q0 .23.192.423t.423.192M7.5 16.288l-.689-.688L9.388 13l-2.6-2.6l.713-.688L10.789 13zm5 .212v-1h5v1z",
   "video-file-rounded":
@@ -100,6 +101,7 @@ export const ICONS = {
   home: "home-rounded",
   apps: "apps-dots",
   recent: "schedule",
+  favorite: "star",
   admin: "desktop-windows",
   processes: "format-list-bulleted-rounded",
   terminal: "terminal",
@@ -172,6 +174,7 @@ export const ICON_COLORS: Partial<Record<IconName, string>> = {
   other: "text-slate-400",
   apps: "text-violet-500",
   recent: "text-indigo-500",
+  favorite: "text-amber-400",
   admin: "text-sky-500",
   processes: "text-sky-500",
   terminal: "text-emerald-500",

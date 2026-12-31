@@ -2,6 +2,7 @@
 
 import { downloadFile, FileEntry } from "@/utils/api";
 import { TEXT } from "@/config/texts";
+import { isFavorite, toggleFavorite } from "@/config/favorites";
 import { ContextMenu, MenuItem } from "@/components/ui/overlays";
 import { ContextMenuState } from "@/hooks/use-context-menu";
 
@@ -46,6 +47,7 @@ export default function FileContextMenu({
       : [entry]
     : [];
   const multiple = targets.length > 1;
+  const favorite = entry ? isFavorite(entry.path) : false;
 
   const items: MenuItem[] = entry
     ? [
@@ -60,6 +62,18 @@ export default function FileContextMenu({
           : []),
         ...(!multiple
           ? [
+              {
+                label: favorite
+                  ? TEXT.action.unfavorite
+                  : TEXT.action.favorite,
+                icon: "favorite" as const,
+                onClick: () =>
+                  toggleFavorite(
+                    entry.path,
+                    entry.name,
+                    entry.is_dir ? "folder" : "file"
+                  ),
+              },
               {
                 label: TEXT.action.info,
                 icon: "info" as const,
