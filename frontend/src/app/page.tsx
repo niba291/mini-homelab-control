@@ -22,6 +22,11 @@ import { TEXT } from "@/config/texts";
 import { MainView } from "@/config/views";
 import { useSettings } from "@/hooks/use-settings";
 
+type PendingAction =
+  | { type: "close" }
+  | { type: "navigate"; path: string }
+  | { type: "pop"; path: string };
+
 export default function Home() {
   const [currentPath, setCurrentPath] = useState(ENV.initialPath);
   const [view, setView] = useState<MainView>("files");
@@ -30,7 +35,7 @@ export default function Home() {
   const [terminalOpen, setTerminalOpen] = useState(ENV.terminalOpen);
   const [infoOpen, setInfoOpen] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const initialVisitRecorded = useRef(false);
   const lastRecordedFile = useRef<string | null>(null);
   const { shortcuts } = useSettings();
@@ -56,18 +61,20 @@ export default function Home() {
     setSelectedFile(null);
     setMediaEntries([]);
     setInfoOpen(false);
-    setCloseConfirmOpen(false);
+    setPendingAction(null);
   }, []);
 
-  const requestCloseViewer = useCallback(() => {
-    if (editorDirty) {
-      setCloseConfirmOpen(true);
-      return;
-    }
-    closeViewer();
-  }, [editorDirty, closeViewer]);
+  const applyPop = useCallback(
+    (path: string) => {
+      setCurrentPath(path);
+      setView("files");
+      closeViewer();
+      recordFolderVisit(path);
+    },
+    [closeViewer, recordFolderVisit]
+  );
 
-  const navigate = useCallback(
+  const performNavigate = useCallback(
     (path: string) => {
       recordFolderVisit(path);
       window.history.pushState(null, "", `?path=${encodeURIComponent(path)}`);
@@ -77,6 +84,47 @@ export default function Home() {
     },
     [closeViewer, recordFolderVisit]
   );
+
+  const requestCloseViewer = useCallback(() => {
+    if (editorDirty) {
+      setPendingAction({ type: "close" });
+      return;
+    }
+    closeViewer();
+  }, [editorDirty, closeViewer]);
+
+  const navigate = useCallback(
+    (path: string) => {
+      if (editorDirty) {
+        setPendingAction({ type: "navigate", path });
+        return;
+      }
+      performNavigate(path);
+    },
+    [editorDirty, performNavigate]
+  );
+
+  const cancelPendingAction = useCallback(() => {
+    if (pendingAction?.type === "pop") {
+      window.history.pushState(
+        null,
+        "",
+        `?path=${encodeURIComponent(currentPath)}`
+      );
+    }
+    setPendingAction(null);
+  }, [currentPath, pendingAction]);
+
+  const confirmPendingAction = () => {
+    if (!pendingAction) return;
+    if (pendingAction.type === "close") {
+      closeViewer();
+    } else if (pendingAction.type === "navigate") {
+      performNavigate(pendingAction.path);
+    } else {
+      applyPop(pendingAction.path);
+    }
+  };
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -88,20 +136,33 @@ export default function Home() {
       initialVisitRecorded.current = true;
       recordFolderVisit(initialPath);
     }
+  }, [recordFolderVisit]);
 
+  useEffect(() => {
     const handlePop = () => {
       const p =
         new URLSearchParams(window.location.search).get("path") ||
         ENV.initialPath;
-      setCurrentPath(p);
-      setView("files");
-      closeViewer();
-      recordFolderVisit(p);
+      if (editorDirty) {
+        setPendingAction({ type: "pop", path: p });
+        return;
+      }
+      applyPop(p);
     };
 
     window.addEventListener("popstate", handlePop);
     return () => window.removeEventListener("popstate", handlePop);
-  }, [closeViewer, recordFolderVisit]);
+  }, [applyPop, editorDirty]);
+
+  useEffect(() => {
+    if (!editorDirty) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [editorDirty]);
 
   useEffect(() => {
     if (!selectedFile) {
@@ -134,8 +195,8 @@ export default function Home() {
       if (event.key !== (shortcuts["close"] ?? "Escape")) return;
       if (document.fullscreenElement) return;
       event.preventDefault();
-      if (closeConfirmOpen) {
-        setCloseConfirmOpen(false);
+      if (pendingAction) {
+        cancelPendingAction();
         return;
       }
       requestCloseViewer();
@@ -143,7 +204,13 @@ export default function Home() {
 
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [selectedFile, requestCloseViewer, shortcuts, closeConfirmOpen]);
+  }, [
+    selectedFile,
+    requestCloseViewer,
+    shortcuts,
+    pendingAction,
+    cancelPendingAction,
+  ]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas text-foreground">
@@ -237,17 +304,17 @@ export default function Home() {
       )}
 
       <Dialog
-        open={closeConfirmOpen}
+        open={pendingAction !== null}
         title={TEXT.editor.unsavedTitle}
         titleId="editor-unsaved-title"
-        onClose={() => setCloseConfirmOpen(false)}
+        onClose={cancelPendingAction}
         closeOnEscape
         actions={
           <>
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setCloseConfirmOpen(false)}
+              onClick={cancelPendingAction}
             >
               <Icon name="close" className="rotate-45" />{" "}
               <span className="max-[801px]:hidden">{TEXT.common.cancel}</span>
@@ -255,10 +322,7 @@ export default function Home() {
             <Button
               variant="danger"
               size="sm"
-              onClick={() => {
-                setCloseConfirmOpen(false);
-                closeViewer();
-              }}
+              onClick={confirmPendingAction}
             >
               <Icon name="close" className="rotate-45" />{" "}
               <span className="max-[801px]:hidden">
