@@ -258,6 +258,7 @@ async fn upload_file(
         &path,
         overwrite,
         if_match,
+        state.upload_locks(),
         body.into_data_stream().map_err(std::io::Error::other),
     )
     .await?;

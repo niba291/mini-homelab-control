@@ -9,6 +9,7 @@ use tokio::sync::{Mutex, Semaphore};
 use crate::{config::Config, core::error::AppError, modules::cron::dto::CronTask};
 
 pub(crate) type ThumbnailLocks = Arc<StdMutex<HashMap<String, Arc<Mutex<()>>>>>;
+pub(crate) type UploadLocks = Arc<StdMutex<HashMap<String, Arc<Mutex<()>>>>>;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -16,6 +17,7 @@ pub struct AppState {
     cron: Arc<Mutex<HashMap<String, CronTask>>>,
     thumbnail_semaphore: Arc<Semaphore>,
     thumbnail_locks: ThumbnailLocks,
+    upload_locks: UploadLocks,
     terminal_sessions: Arc<Semaphore>,
 }
 
@@ -29,6 +31,7 @@ impl AppState {
             cron: Arc::new(Mutex::new(cron_tasks)),
             thumbnail_semaphore,
             thumbnail_locks: Arc::new(StdMutex::new(HashMap::new())),
+            upload_locks: Arc::new(StdMutex::new(HashMap::new())),
             terminal_sessions,
         }
     }
@@ -59,6 +62,10 @@ impl AppState {
 
     pub fn thumbnail_locks(&self) -> &ThumbnailLocks {
         &self.thumbnail_locks
+    }
+
+    pub fn upload_locks(&self) -> &UploadLocks {
+        &self.upload_locks
     }
 
     pub fn terminal_sessions(&self) -> &Arc<Semaphore> {

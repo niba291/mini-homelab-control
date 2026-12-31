@@ -1,5 +1,6 @@
 use std::{
     path::{Path, PathBuf},
+    sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -8,10 +9,11 @@ use futures_util::Stream;
 use tokio::{
     fs::{self, File},
     io::{AsyncReadExt, AsyncWriteExt},
+    sync::{Mutex, OwnedMutexGuard},
 };
 use tokio_util::io::StreamReader;
 
-use crate::core::error::AppError;
+use crate::{core::error::AppError, state::UploadLocks};
 
 use super::{
     download::content_etag,
@@ -34,6 +36,7 @@ pub async fn upload<S>(
     path: &str,
     overwrite: bool,
     if_match: Option<&str>,
+    locks: &UploadLocks,
     body: S,
 ) -> Result<UploadOutcome, AppError>
 where
@@ -41,6 +44,7 @@ where
 {
     let (parent, name) = resolve_parent(root, path).await?;
     let destination = parent.join(&name);
+    let _lock = lock_destination(locks, &destination).await;
 
     let existing = match fs::symlink_metadata(&destination).await {
         Ok(metadata) => Some(metadata),
@@ -104,6 +108,42 @@ where
         overwritten,
         etag: existing_etag(&destination).await,
     })
+}
+
+async fn lock_destination(locks: &UploadLocks, destination: &Path) -> UploadLock {
+    let key = destination.to_string_lossy().into_owned();
+    let lock = {
+        let mut map = locks.lock().unwrap_or_else(|err| err.into_inner());
+        map.entry(key.clone())
+            .or_insert_with(|| Arc::new(Mutex::new(())))
+            .clone()
+    };
+    let mut upload_lock = UploadLock {
+        locks: locks.clone(),
+        key,
+        guard: None,
+    };
+    upload_lock.guard = Some(lock.lock_owned().await);
+    upload_lock
+}
+
+struct UploadLock {
+    locks: UploadLocks,
+    key: String,
+    guard: Option<OwnedMutexGuard<()>>,
+}
+
+impl Drop for UploadLock {
+    fn drop(&mut self) {
+        drop(self.guard.take());
+        let mut locks = self.locks.lock().unwrap_or_else(|err| err.into_inner());
+        if locks
+            .get(&self.key)
+            .is_some_and(|entry| Arc::strong_count(entry) == 1)
+        {
+            locks.remove(&self.key);
+        }
+    }
 }
 
 async fn existing_etag(destination: &Path) -> Option<String> {
@@ -183,4 +223,116 @@ fn temp_path(parent: &Path, name: &str) -> PathBuf {
         .unwrap_or(0);
 
     parent.join(format!(".{name}.upload-{}-{stamp}", std::process::id()))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        collections::HashMap,
+        path::PathBuf,
+        sync::{
+            atomic::{AtomicU64, Ordering},
+            Arc, Mutex as StdMutex,
+        },
+        time::Duration,
+    };
+
+    use bytes::Bytes;
+    use futures_util::stream;
+    use tokio::sync::{oneshot, Notify};
+
+    use crate::{core::error::AppError, state::UploadLocks};
+
+    use super::{existing_etag, upload};
+
+    static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+
+    struct TestEnv {
+        dir: PathBuf,
+        root: PathBuf,
+        locks: UploadLocks,
+    }
+
+    impl TestEnv {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!(
+                "pocket-upload-test-{}-{}",
+                std::process::id(),
+                NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+            ));
+            let root = dir.join("root");
+            std::fs::create_dir_all(&root).unwrap();
+            Self {
+                dir,
+                root,
+                locks: Arc::new(StdMutex::new(HashMap::new())),
+            }
+        }
+    }
+
+    impl Drop for TestEnv {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    #[tokio::test]
+    async fn if_match_uploads_are_serialized_per_path() {
+        let env = TestEnv::new();
+        let file = env.root.join("doc.txt");
+        std::fs::write(&file, b"old").unwrap();
+        let etag = existing_etag(&file).await.unwrap();
+
+        let (started_tx, started_rx) = oneshot::channel();
+        let release = Arc::new(Notify::new());
+        let first_release = release.clone();
+        let first_body = stream::once(async move {
+            let _ = started_tx.send(());
+            first_release.notified().await;
+            Ok::<Bytes, std::io::Error>(Bytes::from_static(b"first"))
+        });
+        let first = {
+            let root = env.root.clone();
+            let locks = env.locks.clone();
+            let etag = etag.clone();
+            tokio::spawn(async move {
+                upload(&root, "doc.txt", true, Some(&etag), &locks, first_body).await
+            })
+        };
+        started_rx.await.unwrap();
+
+        let mut second = {
+            let root = env.root.clone();
+            let locks = env.locks.clone();
+            let etag = etag.clone();
+            tokio::spawn(async move {
+                upload(
+                    &root,
+                    "doc.txt",
+                    true,
+                    Some(&etag),
+                    &locks,
+                    stream::once(async {
+                        Ok::<Bytes, std::io::Error>(Bytes::from_static(b"second"))
+                    }),
+                )
+                .await
+            })
+        };
+        assert!(
+            tokio::time::timeout(Duration::from_millis(100), &mut second)
+                .await
+                .is_err()
+        );
+
+        release.notify_one();
+        let first_outcome = first.await.unwrap().unwrap();
+        assert!(first_outcome.overwritten);
+        assert_eq!(std::fs::read(&file).unwrap(), b"first");
+
+        let second_outcome = second.await.unwrap();
+        assert!(matches!(second_outcome, Err(AppError::Conflict(_))));
+        assert_eq!(std::fs::read(&file).unwrap(), b"first");
+        assert!(env.locks.lock().unwrap().is_empty());
+    }
 }
