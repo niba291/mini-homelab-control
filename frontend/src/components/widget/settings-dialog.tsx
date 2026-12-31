@@ -18,12 +18,14 @@ import SectionLabel from "@/components/ui/section-label";
 import { Dialog } from "@/components/ui/overlays";
 import type { IconName } from "@/config/icons";
 import SettingsColorTab from "@/components/widget/settings-color-tab";
+import SettingsDataTab from "@/components/widget/settings-data-tab";
 
-type SettingsTab = "general" | "colors";
+type SettingsTab = "general" | "colors" | "data";
 
 const TABS: { value: SettingsTab; label: string }[] = [
   { value: "general", label: TEXT.settings.tabs.general },
   { value: "colors", label: TEXT.settings.tabs.colors },
+  { value: "data", label: TEXT.settings.tabs.data },
 ];
 
 const THEMES: { value: ThemeMode; label: string; icon: IconName }[] = [
@@ -156,6 +158,8 @@ export default function SettingsDialog() {
         >
           {tab === "colors" ? (
             <SettingsColorTab />
+          ) : tab === "data" ? (
+            <SettingsDataTab />
           ) : (
             <div className="space-y-4">
               <section className="rounded-xl border border-border p-4">

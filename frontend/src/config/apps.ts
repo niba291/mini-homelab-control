@@ -42,24 +42,26 @@ function isHomelabApp(value: unknown): value is HomelabApp {
   );
 }
 
+export function parseStoredApps(value: unknown): HomelabApp[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(isHomelabApp)
+    .slice(0, MAX_APPS)
+    .map((app) => ({
+      ...app,
+      name: app.name.trim(),
+      url: normalizeAppUrl(app.url) ?? app.url,
+    }));
+}
+
 export function readStoredApps(): HomelabApp[] {
   if (typeof window === "undefined") return [];
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed
-      .filter(isHomelabApp)
-      .slice(0, MAX_APPS)
-      .map((app) => ({
-        ...app,
-        name: app.name.trim(),
-        url: normalizeAppUrl(app.url) ?? app.url,
-      }));
+    return parseStoredApps(JSON.parse(raw));
   } catch {
     return [];
   }

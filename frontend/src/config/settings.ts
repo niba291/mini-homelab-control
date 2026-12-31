@@ -49,9 +49,56 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const SETTINGS_STORAGE_KEY = `${ENV.storagePrefix}:settings`;
+export const VIEW_OPTIONS_STORAGE_KEY = `${ENV.storagePrefix}:view-options`;
 
 function isThemeMode(value: unknown): value is ThemeMode {
   return value === "system" || value === "light" || value === "dark";
+}
+
+export function parseStoredSettings(value: unknown): Settings {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return DEFAULT_SETTINGS;
+  }
+
+  const parsed = value as Partial<Settings>;
+
+  return {
+    theme: isThemeMode(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme,
+    colors: readStoredColors(parsed.colors),
+    glass: typeof parsed.glass === "boolean" ? parsed.glass : DEFAULT_SETTINGS.glass,
+    backgroundMode: isBackgroundMode(parsed.backgroundMode)
+      ? parsed.backgroundMode
+      : DEFAULT_SETTINGS.backgroundMode,
+    backgroundPreset: isBackgroundPresetId(parsed.backgroundPreset)
+      ? parsed.backgroundPreset
+      : DEFAULT_SETTINGS.backgroundPreset,
+    backgroundImage:
+      typeof parsed.backgroundImage === "string"
+        ? parsed.backgroundImage.slice(0, 2048)
+        : DEFAULT_SETTINGS.backgroundImage,
+    defaultTypeFilter: isFileTypeFilter(parsed.defaultTypeFilter)
+      ? parsed.defaultTypeFilter
+      : DEFAULT_SETTINGS.defaultTypeFilter,
+    defaultShowHidden:
+      typeof parsed.defaultShowHidden === "boolean"
+        ? parsed.defaultShowHidden
+        : DEFAULT_SETTINGS.defaultShowHidden,
+    defaultSortField: isFileSortField(parsed.defaultSortField)
+      ? parsed.defaultSortField
+      : DEFAULT_SETTINGS.defaultSortField,
+    keyboardNavigation:
+      typeof parsed.keyboardNavigation === "boolean"
+        ? parsed.keyboardNavigation
+        : DEFAULT_SETTINGS.keyboardNavigation,
+    swipeNavigation:
+      typeof parsed.swipeNavigation === "boolean"
+        ? parsed.swipeNavigation
+        : DEFAULT_SETTINGS.swipeNavigation,
+    terminalShortcuts:
+      typeof parsed.terminalShortcuts === "boolean"
+        ? parsed.terminalShortcuts
+        : DEFAULT_SETTINGS.terminalShortcuts,
+  };
 }
 
 export function readStoredSettings(): Settings {
@@ -60,46 +107,7 @@ export function readStoredSettings(): Settings {
   try {
     const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-
-    return {
-      theme: isThemeMode(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme,
-      colors: readStoredColors(parsed.colors),
-      glass: typeof parsed.glass === "boolean" ? parsed.glass : DEFAULT_SETTINGS.glass,
-      backgroundMode: isBackgroundMode(parsed.backgroundMode)
-        ? parsed.backgroundMode
-        : DEFAULT_SETTINGS.backgroundMode,
-      backgroundPreset: isBackgroundPresetId(parsed.backgroundPreset)
-        ? parsed.backgroundPreset
-        : DEFAULT_SETTINGS.backgroundPreset,
-      backgroundImage:
-        typeof parsed.backgroundImage === "string"
-          ? parsed.backgroundImage.slice(0, 2048)
-          : DEFAULT_SETTINGS.backgroundImage,
-      defaultTypeFilter: isFileTypeFilter(parsed.defaultTypeFilter)
-        ? parsed.defaultTypeFilter
-        : DEFAULT_SETTINGS.defaultTypeFilter,
-      defaultShowHidden:
-        typeof parsed.defaultShowHidden === "boolean"
-          ? parsed.defaultShowHidden
-          : DEFAULT_SETTINGS.defaultShowHidden,
-      defaultSortField: isFileSortField(parsed.defaultSortField)
-        ? parsed.defaultSortField
-        : DEFAULT_SETTINGS.defaultSortField,
-      keyboardNavigation:
-        typeof parsed.keyboardNavigation === "boolean"
-          ? parsed.keyboardNavigation
-          : DEFAULT_SETTINGS.keyboardNavigation,
-      swipeNavigation:
-        typeof parsed.swipeNavigation === "boolean"
-          ? parsed.swipeNavigation
-          : DEFAULT_SETTINGS.swipeNavigation,
-      terminalShortcuts:
-        typeof parsed.terminalShortcuts === "boolean"
-          ? parsed.terminalShortcuts
-          : DEFAULT_SETTINGS.terminalShortcuts,
-    };
+    return parseStoredSettings(JSON.parse(raw));
   } catch {
     return DEFAULT_SETTINGS;
   }

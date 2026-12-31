@@ -2,13 +2,16 @@ import { ENV } from "@/config/env";
 
 const HISTORY_KEY = `${ENV.storagePrefix}:terminal-history`;
 
+export function parseHistory(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
 export function readHistory(): string[] {
   try {
     const raw = window.localStorage.getItem(HISTORY_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is string => typeof item === "string")
-      : [];
+    return parseHistory(raw ? JSON.parse(raw) : []);
   } catch {
     return [];
   }

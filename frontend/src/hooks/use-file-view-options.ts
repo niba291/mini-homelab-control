@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ENV } from "@/config/env";
+import { VIEW_OPTIONS_STORAGE_KEY } from "@/config/settings";
 import { useSettings } from "@/hooks/use-settings";
 import { FileTypeFilter } from "@/utils/media";
 
-const VIEW_OPTIONS_KEY = `${ENV.storagePrefix}:view-options`;
+const VIEW_OPTIONS_KEY = VIEW_OPTIONS_STORAGE_KEY;
 
 interface StoredViewOptions {
   viewMode: "list" | "grid";

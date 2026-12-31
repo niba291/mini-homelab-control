@@ -29,34 +29,34 @@ export function resolveSavedCommand(
   });
 }
 
+export function parseSavedCommands(value: unknown): SavedCommand[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter(
+      (item): item is Record<string, unknown> =>
+        !!item && typeof item === "object"
+    )
+    .map((item) => ({
+      id:
+        typeof item.id === "string"
+          ? item.id
+          : `saved-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: typeof item.name === "string" ? item.name : "",
+      command: typeof item.command === "string" ? item.command : "",
+      arguments: typeof item.arguments === "string" ? item.arguments : "",
+      description:
+        typeof item.description === "string" ? item.description : "",
+      createdAt: typeof item.createdAt === "number" ? item.createdAt : Date.now(),
+      updatedAt: typeof item.updatedAt === "number" ? item.updatedAt : Date.now(),
+    }))
+    .filter((item) => item.name.trim() && item.command.trim());
+}
+
 export function readSavedCommands(): SavedCommand[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed
-      .filter(
-        (value): value is Record<string, unknown> =>
-          !!value && typeof value === "object"
-      )
-      .map((value) => ({
-        id:
-          typeof value.id === "string"
-            ? value.id
-            : `saved-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        name: typeof value.name === "string" ? value.name : "",
-        command: typeof value.command === "string" ? value.command : "",
-        arguments:
-          typeof value.arguments === "string" ? value.arguments : "",
-        description:
-          typeof value.description === "string" ? value.description : "",
-        createdAt:
-          typeof value.createdAt === "number" ? value.createdAt : Date.now(),
-        updatedAt:
-          typeof value.updatedAt === "number" ? value.updatedAt : Date.now(),
-      }))
-      .filter((item) => item.name.trim() && item.command.trim());
+    return parseSavedCommands(raw ? JSON.parse(raw) : []);
   } catch {
     return [];
   }

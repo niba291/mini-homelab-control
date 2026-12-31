@@ -275,6 +275,20 @@ export const TEXT = {
     tabs: {
       general: "General",
       colors: "Colores",
+      data: "Datos",
+    },
+    transfer: {
+      title: "Importar y exportar",
+      hint: "Guarda o restaura ajustes, atajos de teclado, comandos guardados, historial, aplicaciones y vista de archivos.",
+      export: "Exportar configuración",
+      import: "Importar configuración",
+      exported: "Configuración exportada.",
+      includes:
+        "El archivo incluye ajustes, colores, atajos, comandos guardados, historial del terminal, aplicaciones y vista de archivos.",
+      invalid: "El archivo no es una configuración válida.",
+      tooLarge: "El archivo es demasiado grande.",
+      importError: "No se pudo importar la configuración.",
+      exportError: "No se pudo exportar la configuración.",
     },
     colors: {
       title: "Colores del tema",

@@ -38,22 +38,27 @@ export const SHORTCUTS_STORAGE_KEY = `${ENV.storagePrefix}:shortcuts`;
 
 export type ShortcutOverrides = Partial<Record<ShortcutId, string>>;
 
+export function parseShortcutOverrides(value: unknown): ShortcutOverrides {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+
+  const record = value as Record<string, unknown>;
+  const overrides: ShortcutOverrides = {};
+  for (const shortcut of SHORTCUTS) {
+    const entry = record[shortcut.id];
+    if (typeof entry === "string" && entry.trim()) {
+      overrides[shortcut.id] = entry.trim().slice(0, 64);
+    }
+  }
+  return overrides;
+}
+
 export function readStoredShortcuts(): ShortcutOverrides {
   if (typeof window === "undefined") return {};
 
   try {
     const raw = window.localStorage.getItem(SHORTCUTS_STORAGE_KEY);
     if (!raw) return {};
-
-    const parsed = JSON.parse(raw) as ShortcutOverrides;
-
-    const overrides: ShortcutOverrides = {};
-    for (const shortcut of SHORTCUTS) {
-      const value = parsed[shortcut.id];
-      overrides[shortcut.id] = typeof value === "string" ? value : shortcut.defaultKey;
-    }
-
-    return overrides;
+    return parseShortcutOverrides(JSON.parse(raw));
   } catch {
     return {};
   }
