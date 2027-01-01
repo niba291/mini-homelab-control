@@ -210,10 +210,7 @@ export function InfoDialog({
         },
         { label: TEXT.label.mimeType, value: info.mime_type },
         { label: TEXT.label.extension, value: info.extension ?? "—" },
-        {
-          label: TEXT.label.size,
-          value: info.is_dir ? "—" : formatBytes(info.size),
-        },
+        { label: TEXT.label.size, value: formatBytes(info.size) },
         { label: TEXT.label.path, value: info.path },
         { label: TEXT.label.modified, value: formatDate(info.modified) },
         { label: TEXT.label.created, value: formatDate(info.created) },
