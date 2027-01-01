@@ -83,6 +83,7 @@ export function createAppId(): string {
 }
 
 export const APP_LIMITS = {
+  maxApps: MAX_APPS,
   maxName: MAX_NAME,
   maxUrl: MAX_URL,
 };

@@ -135,6 +135,8 @@ export const TEXT = {
     urlPlaceholder: "http://192.168.1.71:32400",
     nameRequired: "El nombre no puede estar vacío",
     invalidUrl: "Introduce una URL válida (http o https)",
+    limitReached: (limit: number) =>
+      `No se pueden añadir más de ${limit} aplicaciones`,
     remove: "Eliminar",
     open: "Abrir",
     autoRefresh: "se comprueba cada 30 s",

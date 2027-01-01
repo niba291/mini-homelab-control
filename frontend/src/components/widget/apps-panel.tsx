@@ -77,7 +77,11 @@ export default function AppsPanel() {
   const openAdd = () => {
     setName("");
     setUrl("");
-    setError(null);
+    setError(
+      apps.length >= APP_LIMITS.maxApps
+        ? TEXT.apps.limitReached(APP_LIMITS.maxApps)
+        : null
+    );
     setAddOpen(true);
   };
 
@@ -88,6 +92,11 @@ export default function AppsPanel() {
 
   const handleAdd = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
+    if (apps.length >= APP_LIMITS.maxApps) {
+      setError(TEXT.apps.limitReached(APP_LIMITS.maxApps));
+      return;
+    }
 
     const trimmedName = name.trim();
     const normalizedUrl = normalizeAppUrl(url);
