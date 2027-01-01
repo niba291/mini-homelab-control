@@ -100,14 +100,13 @@ async fn create_cron_task(
     };
 
     let mut registry = state.cron().lock().await;
-    let previous = registry.insert(name.clone(), task.clone());
+    if registry.contains_key(&name) {
+        return Err(AppError::Conflict(format!("task already exists: {name}")));
+    }
+    registry.insert(name.clone(), task.clone());
 
     if let Err(err) = save_tasks(&state, &registry).await {
-        if let Some(previous) = previous {
-            registry.insert(name, previous);
-        } else {
-            registry.remove(&name);
-        }
+        registry.remove(&name);
         return Err(err);
     }
 
@@ -506,6 +505,8 @@ mod tests {
         time::Instant,
     };
 
+    use crate::config::Config;
+
     use super::*;
 
     static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
@@ -603,6 +604,54 @@ mod tests {
         for invalid in ["61 * * * *", "* * * *", "*/0 * * * *", "a * * * *", "* * 32 * *"] {
             assert!(parse_schedule(invalid).is_err(), "{invalid}");
         }
+    }
+
+    #[tokio::test]
+    async fn rejects_duplicate_task_name() {
+        let dir = TempDir::new("duplicate");
+        let cache = dir.path().join("cache");
+        std::fs::create_dir_all(&cache).unwrap();
+        let state = AppState::new(Config {
+            addr: "127.0.0.1:0".parse().unwrap(),
+            root: dir.path().to_path_buf(),
+            root_prefix: PathBuf::from("/"),
+            cache_dir: cache,
+            thumb_width: 320,
+            thumb_cache_limit_bytes: 64 * 1024 * 1024,
+            thumb_concurrency: 1,
+            thumb_timeout: Duration::from_secs(5),
+            thumb_failure_ttl: Duration::from_secs(3600),
+            thumb_retry_ttl: Duration::from_secs(60),
+            thumb_tmp_ttl: Duration::from_secs(300),
+            thumb_prune_interval: Duration::from_secs(600),
+            terminal_max_sessions: 4,
+        });
+
+        let first = create_cron_task(
+            State(state.clone()),
+            Json(CronCreateRequest {
+                name: "backup".to_string(),
+                schedule: "* * * * *".to_string(),
+                command: "echo first".to_string(),
+            }),
+        )
+        .await;
+        assert!(matches!(first, Ok((StatusCode::CREATED, _))));
+
+        let second = create_cron_task(
+            State(state.clone()),
+            Json(CronCreateRequest {
+                name: "backup".to_string(),
+                schedule: "* * * * *".to_string(),
+                command: "echo second".to_string(),
+            }),
+        )
+        .await;
+        assert!(matches!(second, Err(AppError::Conflict(_))));
+
+        let tasks = state.cron().lock().await;
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks.get("backup").unwrap().command, "echo first");
     }
 
     #[test]
