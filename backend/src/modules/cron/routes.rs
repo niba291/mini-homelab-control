@@ -1,12 +1,14 @@
 use std::{
     collections::{HashMap, HashSet},
-    process::Stdio,
+    path::Path,
+    process::{ExitStatus, Stdio},
+    sync::{Arc, Mutex as StdMutex},
     time::Duration,
 };
 
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::{Path as AxumPath, State},
     http::StatusCode,
     routing::{delete, get},
 };
@@ -16,6 +18,9 @@ use tracing::{info, warn};
 use crate::{core::error::AppError, state::AppState};
 
 use super::dto::{CronCreateRequest, CronDeleteResponse, CronListResponse, CronTask};
+
+const TASK_TIMEOUT: Duration = Duration::from_secs(300);
+const LOG_DIR: &str = "cron-logs";
 
 fn valid_name(name: &str) -> bool {
     let chars = name.chars();
@@ -110,7 +115,7 @@ async fn create_cron_task(
 
 async fn delete_cron_task(
     State(state): State<AppState>,
-    Path(name): Path<String>,
+    AxumPath(name): AxumPath<String>,
 ) -> Result<Json<CronDeleteResponse>, AppError> {
     let name = name.trim().to_string();
     let mut registry = state.cron().lock().await;
@@ -298,22 +303,111 @@ fn task_key(task: &CronTask) -> TaskKey {
     )
 }
 
+#[derive(Clone, Default)]
+struct RunningTasks(Arc<StdMutex<HashSet<String>>>);
+
+struct RunningGuard {
+    tasks: RunningTasks,
+    name: String,
+}
+
+impl RunningTasks {
+    fn try_start(&self, name: &str) -> Option<RunningGuard> {
+        let mut running = self.0.lock().unwrap_or_else(|err| err.into_inner());
+        if !running.insert(name.to_string()) {
+            return None;
+        }
+        Some(RunningGuard {
+            tasks: self.clone(),
+            name: name.to_string(),
+        })
+    }
+}
+
+impl Drop for RunningGuard {
+    fn drop(&mut self) {
+        let mut running = self.tasks.0.lock().unwrap_or_else(|err| err.into_inner());
+        running.remove(&self.name);
+    }
+}
+
+enum RunOutcome {
+    Exited(ExitStatus),
+    TimedOut,
+}
+
+fn open_log(path: &Path) -> std::io::Result<(Stdio, Stdio)> {
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(true)
+        .open(path)?;
+    let stderr = file.try_clone()?;
+    Ok((Stdio::from(file), Stdio::from(stderr)))
+}
+
+async fn run_command(
+    root: &Path,
+    command: &str,
+    log_path: &Path,
+    timeout: Duration,
+) -> std::io::Result<RunOutcome> {
+    let (stdout, stderr) = open_log(log_path).unwrap_or_else(|err| {
+        warn!(path = %log_path.display(), error = %err, "failed to open cron log");
+        (Stdio::null(), Stdio::null())
+    });
+    let mut child = Command::new("sh")
+        .arg("-c")
+        .arg(command)
+        .current_dir(root)
+        .stdin(Stdio::null())
+        .stdout(stdout)
+        .stderr(stderr)
+        .process_group(0)
+        .kill_on_drop(true)
+        .spawn()?;
+    let pid = child.id();
+
+    match tokio::time::timeout(timeout, child.wait()).await {
+        Ok(result) => result.map(RunOutcome::Exited),
+        Err(_) => {
+            if let Some(pid) = pid {
+                unsafe {
+                    libc::kill(-(pid as i32), libc::SIGKILL);
+                }
+            }
+            let _ = child.wait().await;
+            Ok(RunOutcome::TimedOut)
+        }
+    }
+}
+
 pub fn spawn_scheduler(state: AppState) {
+    let logs_dir = state.config().cache_dir().join(LOG_DIR);
+    if let Err(err) = std::fs::create_dir_all(&logs_dir) {
+        warn!(path = %logs_dir.display(), error = %err, "failed to create cron log directory");
+    }
     drop(tokio::spawn(async move {
         let mut last_run: HashMap<TaskKey, String> = HashMap::new();
+        let running = RunningTasks::default();
         loop {
-            run_due(&state, &mut last_run).await;
+            run_due(&state, &mut last_run, &running).await;
             tokio::time::sleep(Duration::from_secs(20)).await;
         }
     }));
 }
 
-async fn run_due(state: &AppState, last_run: &mut HashMap<TaskKey, String>) {
+async fn run_due(
+    state: &AppState,
+    last_run: &mut HashMap<TaskKey, String>,
+    running: &RunningTasks,
+) {
     let now = local_now();
     let key = format!("{}-{}-{:02}:{:02}", now.year, now.yday, now.hour, now.minute);
     let tasks: Vec<CronTask> = state.cron().lock().await.values().cloned().collect();
     let identities: HashSet<TaskKey> = tasks.iter().map(task_key).collect();
     last_run.retain(|identity, _| identities.contains(identity));
+    let logs_dir = state.config().cache_dir().join(LOG_DIR);
 
     for task in tasks {
         let identity = task_key(&task);
@@ -327,25 +421,38 @@ async fn run_due(state: &AppState, last_run: &mut HashMap<TaskKey, String>) {
             continue;
         }
         last_run.insert(identity, key.clone());
+        let Some(guard) = running.try_start(&task.name) else {
+            warn!(task = %task.name, "cron task skipped: previous run is still active");
+            continue;
+        };
         let root = state.root().to_path_buf();
         let name = task.name.clone();
         let command = task.command.clone();
+        let log_path = logs_dir.join(format!("{name}.log"));
         tokio::spawn(async move {
-            info!(task = %name, "cron task started");
-            let result = Command::new("sh")
-                .arg("-c")
-                .arg(&command)
-                .current_dir(&root)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .await;
-            match result {
-                Ok(status) => {
-                    info!(task = %name, code = ?status.code(), "cron task finished")
+            let _guard = guard;
+            info!(task = %name, log = %log_path.display(), "cron task started");
+            match run_command(&root, &command, &log_path, TASK_TIMEOUT).await {
+                Ok(RunOutcome::Exited(status)) if status.success() => {
+                    info!(task = %name, log = %log_path.display(), "cron task finished")
                 }
-                Err(err) => warn!(task = %name, error = %err, "cron task failed to start"),
+                Ok(RunOutcome::Exited(status)) => warn!(
+                    task = %name,
+                    code = ?status.code(),
+                    log = %log_path.display(),
+                    "cron task failed"
+                ),
+                Ok(RunOutcome::TimedOut) => warn!(
+                    task = %name,
+                    log = %log_path.display(),
+                    "cron task timed out"
+                ),
+                Err(err) => warn!(
+                    task = %name,
+                    error = %err,
+                    log = %log_path.display(),
+                    "cron task failed to start"
+                ),
             }
         });
     }
@@ -359,7 +466,39 @@ pub fn router() -> Router<AppState> {
 
 #[cfg(test)]
 mod tests {
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicU64, Ordering},
+        time::Instant,
+    };
+
     use super::*;
+
+    static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
+
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(label: &str) -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "pocket-cron-test-{label}-{}-{}",
+                std::process::id(),
+                NEXT_DIR.fetch_add(1, Ordering::Relaxed)
+            ));
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
 
     fn time(minute: u32, hour: u32, day: u32, month: u32, dow: u32) -> LocalTime {
         LocalTime {
@@ -430,5 +569,75 @@ mod tests {
         for invalid in ["61 * * * *", "* * * *", "*/0 * * * *", "a * * * *", "* * 32 * *"] {
             assert!(parse_schedule(invalid).is_err(), "{invalid}");
         }
+    }
+
+    #[test]
+    fn prevents_overlapping_runs() {
+        let running = RunningTasks::default();
+        let guard = running.try_start("backup").expect("first run starts");
+        assert!(running.try_start("backup").is_none());
+        let other = running.try_start("other").expect("other task starts");
+        drop(other);
+        drop(guard);
+        assert!(running.try_start("backup").is_some());
+    }
+
+    #[tokio::test]
+    async fn command_logs_output_and_exit_code() {
+        let dir = TempDir::new("output");
+        let log = dir.path().join("task.log");
+        let outcome = run_command(
+            dir.path(),
+            "echo out; echo err >&2; exit 3",
+            &log,
+            Duration::from_secs(5),
+        )
+        .await
+        .expect("run command");
+
+        let code = match outcome {
+            RunOutcome::Exited(status) => status.code(),
+            RunOutcome::TimedOut => panic!("unexpected timeout"),
+        };
+        assert_eq!(code, Some(3));
+        let content = std::fs::read_to_string(&log).expect("read log");
+        assert!(content.contains("out"));
+        assert!(content.contains("err"));
+    }
+
+    #[tokio::test]
+    async fn command_times_out_and_kills_process_group() {
+        let dir = TempDir::new("timeout");
+        let log = dir.path().join("task.log");
+        let pid_path = dir.path().join("child.pid");
+        let command = format!("sleep 30 & echo $! > '{}'; wait", pid_path.display());
+        let started = Instant::now();
+
+        let outcome = run_command(
+            dir.path(),
+            &command,
+            &log,
+            Duration::from_millis(500),
+        )
+        .await
+        .expect("run command");
+
+        assert!(matches!(outcome, RunOutcome::TimedOut));
+        assert!(started.elapsed() < Duration::from_secs(3));
+        let pid: u32 = std::fs::read_to_string(&pid_path)
+            .expect("read child pid")
+            .trim()
+            .parse()
+            .expect("parse child pid");
+        let proc_path = PathBuf::from(format!("/proc/{pid}"));
+        let mut gone = false;
+        for _ in 0..50 {
+            if !proc_path.exists() {
+                gone = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(gone, "child process {pid} survived timeout");
     }
 }
