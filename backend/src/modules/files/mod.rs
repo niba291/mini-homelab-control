@@ -1,4 +1,5 @@
 pub mod routes;
+pub(crate) mod size;
 
 mod delete;
 mod download;

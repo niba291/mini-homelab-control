@@ -68,6 +68,7 @@ async fn list_dir(
         pagination,
         sort,
         list_query.q.as_deref(),
+        state.size_cache(),
     )
     .await?;
 
@@ -101,7 +102,7 @@ async fn file_info(
 ) -> Result<Json<FileInfoResponse>, AppError> {
     let path = require_query(query.path.as_deref(), "path")?;
     let path = visible_path(&state, path)?;
-    let outcome = info::info(state.root(), &path).await?;
+    let outcome = info::info(state.root(), &path, state.size_cache()).await?;
 
     Ok(Json(FileInfoResponse {
         name: outcome.name,
@@ -262,6 +263,8 @@ async fn upload_file(
     )
     .await?;
 
+    state.size_cache().clear();
+
     Ok((
         if outcome.overwritten {
             StatusCode::OK
@@ -288,6 +291,7 @@ async fn make_dir(
     let path = visible_path(&state, path)?;
 
     let outcome = mkdir::mkdir(state.root(), &path).await?;
+    state.size_cache().clear();
 
     Ok((
         StatusCode::CREATED,
@@ -310,6 +314,7 @@ async fn rename_entry(
     let to = visible_path(&state, to)?;
 
     let outcome = rename::rename(state.root(), &from, &to).await?;
+    state.size_cache().clear();
 
     Ok(Json(RenameResponse {
         from: state
@@ -332,6 +337,7 @@ async fn delete_entry(
     let path = visible_path(&state, path)?;
 
     let outcome = delete::delete(state.root(), &path, recursive).await?;
+    state.size_cache().clear();
 
     Ok(Json(DeleteResponse {
         path: state
@@ -516,6 +522,27 @@ mod tests {
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["path"], "/notes.txt");
         assert!(json.get("real_path").is_none());
+    }
+
+    #[tokio::test]
+    async fn file_info_includes_directory_size() {
+        let env = TestEnv::new();
+        std::fs::create_dir_all(env.root.join("folder/nested")).unwrap();
+        std::fs::write(env.root.join("folder/a.txt"), "123").unwrap();
+        std::fs::write(env.root.join("folder/nested/b.txt"), "12345").unwrap();
+        let request = Request::builder()
+            .uri("/info?path=/folder")
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app(&env.state).oneshot(request).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["size"], 8);
     }
 
     #[tokio::test]

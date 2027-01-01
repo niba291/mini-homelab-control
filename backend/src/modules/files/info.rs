@@ -10,6 +10,7 @@ use crate::core::error::AppError;
 use super::{
     download::content_type,
     path::{io_error, resolve},
+    size::SizeCache,
 };
 
 #[derive(Debug)]
@@ -25,7 +26,11 @@ pub struct InfoOutcome {
     pub extension: Option<String>,
 }
 
-pub async fn info(root: &Path, path: &str) -> Result<InfoOutcome, AppError> {
+pub async fn info(
+    root: &Path,
+    path: &str,
+    sizes: &SizeCache,
+) -> Result<InfoOutcome, AppError> {
     let requested = resolve(root, path);
     let real = fs::canonicalize(&requested)
         .await
@@ -59,12 +64,17 @@ pub async fn info(root: &Path, path: &str) -> Result<InfoOutcome, AppError> {
     } else {
         content_type(&real).to_string()
     };
+    let size = if is_dir {
+        sizes.get(&real).await
+    } else {
+        metadata.len()
+    };
 
     Ok(InfoOutcome {
         name,
         path: real.to_string_lossy().into_owned(),
         is_dir,
-        size: if is_dir { 0 } else { metadata.len() },
+        size,
         modified: metadata.modified().ok().and_then(to_secs),
         created: metadata.created().ok().and_then(to_secs),
         accessed: metadata.accessed().ok().and_then(to_secs),

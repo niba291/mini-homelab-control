@@ -12,14 +12,13 @@ use crate::core::error::AppError;
 
 use super::{
     path::{io_error, resolve},
+    size::SizeCache,
     thumbnail::ThumbnailKind,
 };
 
 pub const DEFAULT_PAGE_SIZE: usize = 200;
 
 pub const MAX_PAGE_SIZE: usize = 1000;
-
-const SIZE_CONCURRENCY: usize = 8;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Pagination {
@@ -114,48 +113,11 @@ pub struct ListOutcome {
     pub has_more: bool,
 }
 
-async fn directory_size(path: &Path) -> u64 {
-    let mut total: u64 = 0;
-    let mut pending = vec![path.to_path_buf()];
-
-    while let Some(dir) = pending.pop() {
-        let Ok(mut entries) = fs::read_dir(&dir).await else {
-            continue;
-        };
-        loop {
-            let entry = match entries.next_entry().await {
-                Ok(Some(entry)) => entry,
-                _ => break,
-            };
-            let Ok(metadata) = fs::symlink_metadata(entry.path()).await else {
-                continue;
-            };
-            if metadata.is_dir() {
-                pending.push(entry.path());
-            } else if metadata.is_file() {
-                total = total.saturating_add(metadata.len());
-            }
+async fn fill_directory_sizes(entries: &mut [PendingEntry], sizes: &SizeCache) {
+    for entry in entries.iter_mut() {
+        if entry.is_dir && entry.dir_size.is_none() {
+            entry.dir_size = Some(sizes.get(&entry.path).await);
         }
-    }
-
-    total
-}
-
-async fn fill_directory_sizes(entries: &mut [PendingEntry]) {
-    let targets: Vec<(usize, PathBuf)> = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, entry)| entry.is_dir && entry.dir_size.is_none())
-        .map(|(index, entry)| (index, entry.path.clone()))
-        .collect();
-    let sizes = stream::iter(targets)
-        .map(|(index, path)| async move { (index, directory_size(&path).await) })
-        .buffered(SIZE_CONCURRENCY)
-        .collect::<Vec<_>>()
-        .await;
-
-    for (index, size) in sizes {
-        entries[index].dir_size = Some(size);
     }
 }
 
@@ -205,6 +167,7 @@ pub async fn list(
     pagination: Pagination,
     sort: Sort,
     query: Option<&str>,
+    sizes: &SizeCache,
 ) -> Result<ListOutcome, AppError> {
     let requested = match path.filter(|path| !path.is_empty()) {
         Some(path) => resolve(root, path),
@@ -283,7 +246,7 @@ pub async fn list(
     }
 
     if sort.key == SortKey::Size {
-        fill_directory_sizes(&mut pending).await;
+        fill_directory_sizes(&mut pending, sizes).await;
     }
 
     pending.sort_by(|a, b| compare(a, b, sort));
@@ -303,7 +266,7 @@ pub async fn list(
         .take(end - start)
         .collect();
     if sort.key != SortKey::Size {
-        fill_directory_sizes(&mut page_entries).await;
+        fill_directory_sizes(&mut page_entries, sizes).await;
     }
     let page_paths: Vec<PathBuf> = page_entries
         .iter()
@@ -407,6 +370,7 @@ mod tests {
             Pagination::new(None, None),
             Sort::new(Some("size"), Some("desc")).unwrap(),
             None,
+            &SizeCache::new(),
         )
         .await
         .unwrap();
@@ -443,6 +407,7 @@ mod tests {
             Pagination::new(None, None),
             Sort::new(None, None).unwrap(),
             Some("NOTA"),
+            &SizeCache::new(),
         )
         .await
         .unwrap();
@@ -474,6 +439,7 @@ mod tests {
             Pagination::new(None, None),
             Sort::new(None, None).unwrap(),
             None,
+            &SizeCache::new(),
         )
         .await
         .unwrap();
