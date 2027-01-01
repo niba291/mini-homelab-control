@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { TEXT } from "@/config/texts";
 import {
-  collectDroppedEntries,
   createUploadJobs,
   getDroppedEntries,
   isExternalFileDrag,
+  MAX_UPLOAD_FILES,
   toUploadFiles,
   toUploadFilesWithRelativePaths,
+  uploadDroppedEntries,
   uploadFiles,
   type UploadFile,
   type UploadJob,
@@ -69,6 +70,10 @@ export function useFileUploads(
 
   const startUpload = async (files: UploadFile[]) => {
     if (files.length === 0) return;
+    if (files.length > MAX_UPLOAD_FILES) {
+      onError(TEXT.error.tooManyUploadFiles(MAX_UPLOAD_FILES));
+      return;
+    }
 
     const jobs = createUploadJobs(files);
     setUploadJobs((current) => [...current, ...jobs]);
@@ -150,8 +155,13 @@ export function useFileUploads(
     const entries = getDroppedEntries(event.dataTransfer);
     if (entries.length > 0) {
       setPreparingDrop(true);
-      void collectDroppedEntries(entries)
-        .then((files) => startUpload(files))
+      void uploadDroppedEntries(
+        path,
+        entries,
+        (job) => setUploadJobs((current) => [...current, job]),
+        updateJob
+      )
+        .then(() => reload())
         .catch((err: unknown) => {
           onError(err instanceof Error ? err.message : TEXT.error.uploadFile);
         })

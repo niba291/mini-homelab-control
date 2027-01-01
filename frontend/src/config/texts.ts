@@ -98,6 +98,8 @@ export const TEXT = {
   },
   error: {
     uploadFile: "Error al subir el archivo",
+    tooManyUploadFiles: (limit: number) =>
+      `No se pueden subir más de ${limit} archivos a la vez`,
     deleteElement: "Error al eliminar el elemento",
     moveElement: "Error al mover el elemento",
     fileInfo: "Error al obtener la información",

@@ -8,6 +8,10 @@ import {
 import { TEXT } from "@/config/texts";
 import { joinPath } from "@/utils/paths";
 
+export const MAX_UPLOAD_FILES = 1000;
+
+const UPLOAD_CONCURRENCY = 4;
+
 export interface UploadFile {
   file: File;
   relativePath: string;
@@ -72,57 +76,85 @@ export function createUploadJobs(files: UploadFile[]): UploadJob[] {
   }));
 }
 
+interface DirectoryCache {
+  verified: Set<string>;
+  pending: Map<string, Promise<void>>;
+}
+
+function createDirectoryCache(path: string): DirectoryCache {
+  return {
+    verified: new Set([path]),
+    pending: new Map(),
+  };
+}
+
+async function uploadJob(
+  path: string,
+  { file, relativePath }: UploadFile,
+  job: UploadJob,
+  cache: DirectoryCache,
+  onUpdate: (jobId: string, update: UploadJobUpdate) => void
+): Promise<void> {
+  const segments = relativePath
+    .replace(/\\/g, "/")
+    .split("/")
+    .filter((segment) => segment && segment !== "." && segment !== "..");
+
+  if (segments.length === 0) {
+    onUpdate(job.id, { status: "failed", error: TEXT.error.uploadFile });
+    return;
+  }
+
+  const fileName = segments.pop()!;
+
+  try {
+    const parentPath = await ensureDirectories(path, segments, cache);
+    await uploadFileConfirmed(
+      joinPath(parentPath, fileName),
+      file,
+      (progress) => {
+        onUpdate(job.id, {
+          progress: progress.percent,
+          loaded: progress.loaded,
+        });
+      }
+    );
+    onUpdate(job.id, {
+      progress: 100,
+      loaded: job.size,
+      status: "completed",
+    });
+  } catch (err) {
+    onUpdate(job.id, {
+      status: "failed",
+      error: err instanceof Error ? err.message : TEXT.error.uploadFile,
+    });
+  }
+}
+
 export async function uploadFiles(
   path: string,
   files: UploadFile[],
   jobs: UploadJob[],
   onUpdate: (jobId: string, update: UploadJobUpdate) => void
 ): Promise<void> {
-  const verifiedDirectories = new Set<string>([path]);
+  const cache = createDirectoryCache(path);
+  let nextIndex = 0;
 
-  for (let index = 0; index < jobs.length; index += 1) {
-    const job = jobs[index];
-    const { file, relativePath } = files[index];
-    const segments = relativePath
-      .replace(/\\/g, "/")
-      .split("/")
-      .filter((segment) => segment && segment !== "." && segment !== "..");
-
-    if (segments.length === 0) {
-      onUpdate(job.id, { status: "failed", error: TEXT.error.uploadFile });
-      continue;
+  const worker = async () => {
+    for (;;) {
+      const index = nextIndex;
+      nextIndex += 1;
+      if (index >= jobs.length) return;
+      await uploadJob(path, files[index], jobs[index], cache, onUpdate);
     }
+  };
 
-    const fileName = segments.pop()!;
-
-    try {
-      const parentPath = await ensureDirectories(
-        path,
-        segments,
-        verifiedDirectories
-      );
-      await uploadFileConfirmed(
-        joinPath(parentPath, fileName),
-        file,
-        (progress) => {
-          onUpdate(job.id, {
-            progress: progress.percent,
-            loaded: progress.loaded,
-          });
-        }
-      );
-      onUpdate(job.id, {
-        progress: 100,
-        loaded: job.size,
-        status: "completed",
-      });
-    } catch (err) {
-      onUpdate(job.id, {
-        status: "failed",
-        error: err instanceof Error ? err.message : TEXT.error.uploadFile,
-      });
-    }
-  }
+  const workers = Array.from(
+    { length: Math.min(UPLOAD_CONCURRENCY, jobs.length) },
+    () => worker()
+  );
+  await Promise.all(workers);
 }
 
 async function uploadFileConfirmed(
@@ -159,19 +191,33 @@ async function findDirectory(parentPath: string, directoryName: string) {
 async function ensureDirectories(
   path: string,
   segments: string[],
-  verified: Set<string>
+  cache: DirectoryCache
 ): Promise<string> {
   let parentPath = path;
 
   for (const directoryName of segments) {
     const nextPath = joinPath(parentPath, directoryName);
-    if (!verified.has(nextPath)) {
-      const existing = await findDirectory(parentPath, directoryName);
-      if (existing && !existing.is_dir) {
-        throw new Error(`${directoryName} is not a directory`);
+    if (!cache.verified.has(nextPath)) {
+      const parent = parentPath;
+      let pending = cache.pending.get(nextPath);
+      if (!pending) {
+        pending = (async () => {
+          const existing = await findDirectory(parent, directoryName);
+          if (existing && !existing.is_dir) {
+            throw new Error(`${directoryName} is not a directory`);
+          }
+          if (!existing) await createDirectory(nextPath);
+        })();
+        cache.pending.set(nextPath, pending);
       }
-      if (!existing) await createDirectory(nextPath);
-      verified.add(nextPath);
+      try {
+        await pending;
+        cache.verified.add(nextPath);
+      } finally {
+        if (cache.pending.get(nextPath) === pending) {
+          cache.pending.delete(nextPath);
+        }
+      }
     }
     parentPath = nextPath;
   }
@@ -179,34 +225,62 @@ async function ensureDirectories(
   return parentPath;
 }
 
-export async function collectDroppedEntries(
+async function walkDroppedEntries(
   entries: FileSystemEntry[],
-  parent = ""
-): Promise<UploadFile[]> {
-  const files: UploadFile[] = [];
-
+  onFile: (file: UploadFile) => Promise<void>,
+  parent = "",
+  counter = { count: 0 }
+): Promise<void> {
   for (const entry of entries) {
     const relativePath = parent ? `${parent}/${entry.name}` : entry.name;
     if (entry.isFile) {
+      counter.count += 1;
+      if (counter.count > MAX_UPLOAD_FILES) {
+        throw new Error(TEXT.error.tooManyUploadFiles(MAX_UPLOAD_FILES));
+      }
       const file = await new Promise<File>((resolve, reject) => {
         (entry as FileSystemFileEntry).file(resolve, reject);
       });
-      files.push({ file, relativePath });
+      await onFile({ file, relativePath });
       continue;
     }
 
     if (!entry.isDirectory) continue;
     const reader = (entry as FileSystemDirectoryEntry).createReader();
-    const children: FileSystemEntry[] = [];
     while (true) {
       const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => {
         reader.readEntries(resolve, reject);
       });
       if (batch.length === 0) break;
-      children.push(...batch);
+      await walkDroppedEntries(batch, onFile, relativePath, counter);
     }
-    files.push(...(await collectDroppedEntries(children, relativePath)));
   }
+}
 
-  return files;
+export async function uploadDroppedEntries(
+  path: string,
+  entries: FileSystemEntry[],
+  onJob: (job: UploadJob) => void,
+  onUpdate: (jobId: string, update: UploadJobUpdate) => void
+): Promise<void> {
+  const cache = createDirectoryCache(path);
+  const active = new Set<Promise<void>>();
+
+  const schedule = async (upload: UploadFile) => {
+    const [job] = createUploadJobs([upload]);
+    onJob(job);
+    const task = uploadJob(path, upload, job, cache, onUpdate).finally(() => {
+      active.delete(task);
+    });
+    active.add(task);
+    if (active.size >= UPLOAD_CONCURRENCY) {
+      await Promise.race(active);
+    }
+  };
+
+  try {
+    await walkDroppedEntries(entries, schedule);
+  } finally {
+    await Promise.all(active);
+  }
 }
