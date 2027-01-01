@@ -1,24 +1,9 @@
-import { ENV } from "@/config/env";
-
-const DEFAULT_BACKEND_PORT = 8080;
+import { wsBaseUrl } from "@/config/env";
 
 export interface TerminalExitMessage {
   type: "exit";
   code: number;
   signal: string | null;
-}
-
-function baseUrl(): string {
-  if (ENV.terminalWsUrl) {
-    return ENV.terminalWsUrl.replace(/\/+$/, "");
-  }
-
-  if (typeof window === "undefined") {
-    return `ws://localhost:${DEFAULT_BACKEND_PORT}`;
-  }
-
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.hostname}:${DEFAULT_BACKEND_PORT}`;
 }
 
 export function terminalSocketUrl(
@@ -31,7 +16,7 @@ export function terminalSocketUrl(
   params.set("cols", String(cols));
   params.set("rows", String(rows));
 
-  return `${baseUrl()}/api/terminal/ws?${params.toString()}`;
+  return `${wsBaseUrl()}/api/terminal/ws?${params.toString()}`;
 }
 
 export function resizePayload(cols: number, rows: number): string {

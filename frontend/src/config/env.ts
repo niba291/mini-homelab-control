@@ -61,6 +61,8 @@ function readStoragePrefix(value: string | undefined): string {
   );
 }
 
+const DEFAULT_BACKEND_PORT = 8080;
+
 export const ENV = {
   initialPath: readPath(process.env.NEXT_PUBLIC_INITIAL_PATH, "/"),
   appTitle: readText(
@@ -94,3 +96,16 @@ export const ENV = {
   showHidden: readBoolean(process.env.NEXT_PUBLIC_SHOW_HIDDEN, false),
   typeFilter: readTypeFilter(process.env.NEXT_PUBLIC_TYPE_FILTER, "all"),
 };
+
+export function wsBaseUrl(): string {
+  if (ENV.terminalWsUrl) {
+    return ENV.terminalWsUrl.replace(/\/+$/, "");
+  }
+
+  if (typeof window === "undefined") {
+    return `ws://localhost:${DEFAULT_BACKEND_PORT}`;
+  }
+
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${protocol}//${window.location.hostname}:${DEFAULT_BACKEND_PORT}`;
+}
