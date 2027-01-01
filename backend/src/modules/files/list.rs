@@ -19,6 +19,8 @@ pub const DEFAULT_PAGE_SIZE: usize = 200;
 
 pub const MAX_PAGE_SIZE: usize = 1000;
 
+const SIZE_CONCURRENCY: usize = 8;
+
 #[derive(Debug, Clone, Copy)]
 pub struct Pagination {
     pub page: usize,
@@ -112,6 +114,51 @@ pub struct ListOutcome {
     pub has_more: bool,
 }
 
+async fn directory_size(path: &Path) -> u64 {
+    let mut total: u64 = 0;
+    let mut pending = vec![path.to_path_buf()];
+
+    while let Some(dir) = pending.pop() {
+        let Ok(mut entries) = fs::read_dir(&dir).await else {
+            continue;
+        };
+        loop {
+            let entry = match entries.next_entry().await {
+                Ok(Some(entry)) => entry,
+                _ => break,
+            };
+            let Ok(metadata) = fs::symlink_metadata(entry.path()).await else {
+                continue;
+            };
+            if metadata.is_dir() {
+                pending.push(entry.path());
+            } else if metadata.is_file() {
+                total = total.saturating_add(metadata.len());
+            }
+        }
+    }
+
+    total
+}
+
+async fn fill_directory_sizes(entries: &mut [PendingEntry]) {
+    let targets: Vec<(usize, PathBuf)> = entries
+        .iter()
+        .enumerate()
+        .filter(|(_, entry)| entry.is_dir && entry.dir_size.is_none())
+        .map(|(index, entry)| (index, entry.path.clone()))
+        .collect();
+    let sizes = stream::iter(targets)
+        .map(|(index, path)| async move { (index, directory_size(&path).await) })
+        .buffered(SIZE_CONCURRENCY)
+        .collect::<Vec<_>>()
+        .await;
+
+    for (index, size) in sizes {
+        entries[index].dir_size = Some(size);
+    }
+}
+
 async fn followed_metadata(root: &Path, path: &Path) -> Option<Metadata> {
     let metadata = fs::symlink_metadata(path).await.ok()?;
     if !metadata.file_type().is_symlink() {
@@ -130,12 +177,13 @@ struct PendingEntry {
     path: PathBuf,
     is_dir: bool,
     metadata: Option<Metadata>,
+    dir_size: Option<u64>,
 }
 
 impl PendingEntry {
     fn size(&self) -> u64 {
         match &self.metadata {
-            Some(metadata) if metadata.is_dir() => 0,
+            Some(metadata) if metadata.is_dir() => self.dir_size.unwrap_or(0),
             Some(metadata) => metadata.len(),
             None => 0,
         }
@@ -213,6 +261,7 @@ pub async fn list(
             path,
             is_dir,
             metadata: None,
+            dir_size: None,
         });
     }
 
@@ -233,6 +282,10 @@ pub async fn list(
         }
     }
 
+    if sort.key == SortKey::Size {
+        fill_directory_sizes(&mut pending).await;
+    }
+
     pending.sort_by(|a, b| compare(a, b, sort));
 
     let total = pending.len();
@@ -244,11 +297,14 @@ pub async fn list(
     let end = start.saturating_add(pagination.size).min(total);
     let has_more = end < total;
 
-    let page_entries: Vec<PendingEntry> = pending
+    let mut page_entries: Vec<PendingEntry> = pending
         .into_iter()
         .skip(start)
         .take(end - start)
         .collect();
+    if sort.key != SortKey::Size {
+        fill_directory_sizes(&mut page_entries).await;
+    }
     let page_paths: Vec<PathBuf> = page_entries
         .iter()
         .map(|entry| entry.path.clone())
@@ -316,7 +372,7 @@ fn describe(entry: PendingEntry, metadata: Option<Metadata>) -> DirEntry {
         path: entry.path.to_string_lossy().into_owned(),
         is_dir,
         size: if is_dir {
-            0
+            entry.dir_size.unwrap_or(0)
         } else {
             metadata.as_ref().map_or(0, |metadata| metadata.len())
         },
@@ -332,6 +388,43 @@ fn describe(entry: PendingEntry, metadata: Option<Metadata>) -> DirEntry {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn directories_report_recursive_size() {
+        let dir = std::env::temp_dir().join(format!(
+            "mini-control-list-size-test-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("nested/deep")).unwrap();
+        std::fs::write(dir.join("nested/a.txt"), "123").unwrap();
+        std::fs::write(dir.join("nested/deep/b.txt"), "12345").unwrap();
+        std::fs::write(dir.join("file.txt"), "1234567").unwrap();
+
+        let outcome = list(
+            &dir,
+            None,
+            Pagination::new(None, None),
+            Sort::new(Some("size"), Some("desc")).unwrap(),
+            None,
+        )
+        .await
+        .unwrap();
+
+        let nested = outcome
+            .entries
+            .iter()
+            .find(|entry| entry.name == "nested")
+            .unwrap();
+        let file = outcome
+            .entries
+            .iter()
+            .find(|entry| entry.name == "file.txt")
+            .unwrap();
+        assert_eq!(nested.size, 8);
+        assert_eq!(file.size, 7);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[tokio::test]
     async fn query_filters_by_name() {
