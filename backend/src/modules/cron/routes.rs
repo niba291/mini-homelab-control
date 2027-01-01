@@ -21,6 +21,7 @@ use super::dto::{CronCreateRequest, CronDeleteResponse, CronListResponse, CronTa
 
 const TASK_TIMEOUT: Duration = Duration::from_secs(300);
 const LOG_DIR: &str = "cron-logs";
+const LAST_RUN_FILE: &str = "cron-last-run.json";
 
 fn valid_name(name: &str) -> bool {
     let chars = name.chars();
@@ -303,6 +304,30 @@ fn task_key(task: &CronTask) -> TaskKey {
     )
 }
 
+fn last_run_path(state: &AppState) -> std::path::PathBuf {
+    state.config().cache_dir().join(LAST_RUN_FILE)
+}
+
+fn load_last_run(path: &Path) -> HashMap<TaskKey, String> {
+    let Ok(content) = std::fs::read_to_string(path) else {
+        return HashMap::new();
+    };
+    serde_json::from_str::<Vec<(TaskKey, String)>>(&content)
+        .unwrap_or_default()
+        .into_iter()
+        .collect()
+}
+
+async fn save_last_run(path: &Path, last_run: &HashMap<TaskKey, String>) -> std::io::Result<()> {
+    let mut entries: Vec<(&TaskKey, &String)> = last_run.iter().collect();
+    entries.sort_by(|a, b| a.0.cmp(b.0));
+    let content = serde_json::to_vec(&entries).map_err(std::io::Error::other)?;
+    let temp = path.with_extension("json.tmp");
+    tokio::fs::write(&temp, content).await?;
+    tokio::fs::rename(&temp, path).await?;
+    Ok(())
+}
+
 #[derive(Clone, Default)]
 struct RunningTasks(Arc<StdMutex<HashSet<String>>>);
 
@@ -387,11 +412,12 @@ pub fn spawn_scheduler(state: AppState) {
     if let Err(err) = std::fs::create_dir_all(&logs_dir) {
         warn!(path = %logs_dir.display(), error = %err, "failed to create cron log directory");
     }
+    let state_path = last_run_path(&state);
+    let mut last_run = load_last_run(&state_path);
     drop(tokio::spawn(async move {
-        let mut last_run: HashMap<TaskKey, String> = HashMap::new();
         let running = RunningTasks::default();
         loop {
-            run_due(&state, &mut last_run, &running).await;
+            run_due(&state, &mut last_run, &state_path, &running).await;
             tokio::time::sleep(Duration::from_secs(20)).await;
         }
     }));
@@ -400,6 +426,7 @@ pub fn spawn_scheduler(state: AppState) {
 async fn run_due(
     state: &AppState,
     last_run: &mut HashMap<TaskKey, String>,
+    state_path: &Path,
     running: &RunningTasks,
 ) {
     let now = local_now();
@@ -421,6 +448,13 @@ async fn run_due(
             continue;
         }
         last_run.insert(identity, key.clone());
+        if let Err(err) = save_last_run(state_path, last_run).await {
+            warn!(
+                path = %state_path.display(),
+                error = %err,
+                "failed to persist cron last-run state"
+            );
+        }
         let Some(guard) = running.try_start(&task.name) else {
             warn!(task = %task.name, "cron task skipped: previous run is still active");
             continue;
@@ -580,6 +614,25 @@ mod tests {
         drop(other);
         drop(guard);
         assert!(running.try_start("backup").is_some());
+    }
+
+    #[tokio::test]
+    async fn last_run_survives_restart() {
+        let dir = TempDir::new("state");
+        let path = dir.path().join("cron-last-run.json");
+        let task = CronTask {
+            name: "backup".to_string(),
+            schedule: "* * * * *".to_string(),
+            command: "echo hi".to_string(),
+        };
+        let identity = task_key(&task);
+        let mut before = HashMap::new();
+        before.insert(identity.clone(), "2026-366-23:59".to_string());
+
+        save_last_run(&path, &before).await.expect("save state");
+        let after = load_last_run(&path);
+
+        assert_eq!(after.get(&identity).map(String::as_str), Some("2026-366-23:59"));
     }
 
     #[tokio::test]
