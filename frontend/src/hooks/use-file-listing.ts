@@ -7,6 +7,8 @@ import { TEXT } from "@/config/texts";
 
 export const FILE_PAGE_SIZE = 400;
 
+const RELOAD_DEBOUNCE_MS = 250;
+
 function uniqueEntries(entries: FileEntry[]) {
   const seen = new Set<string>();
   return entries.filter((entry) => {
@@ -36,6 +38,8 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
   const hasMoreRef = useRef(false);
   const loadingRef = useRef(false);
   const loadingMoreRef = useRef(false);
+  const reloadTimerRef = useRef<number | null>(null);
+  const reloadResolversRef = useRef<(() => void)[]>([]);
 
   const applyPage = useCallback((data: ListResponse, append: boolean) => {
     pageRef.current = data.page;
@@ -99,6 +103,16 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
     [applyPage]
   );
 
+  const cancelPendingReload = useCallback(() => {
+    if (reloadTimerRef.current !== null) {
+      window.clearTimeout(reloadTimerRef.current);
+      reloadTimerRef.current = null;
+    }
+    const resolvers = reloadResolversRef.current;
+    reloadResolversRef.current = [];
+    for (const resolve of resolvers) resolve();
+  }, []);
+
   useEffect(() => {
     activePathRef.current = path;
     sortRef.current = sort;
@@ -116,8 +130,11 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
       void loadFirstPage(path);
     }, 0);
 
-    return () => window.clearTimeout(timer);
-  }, [path, sort, query, loadFirstPage]);
+    return () => {
+      window.clearTimeout(timer);
+      cancelPendingReload();
+    };
+  }, [path, sort, query, loadFirstPage, cancelPendingReload]);
 
   const loadMore = useCallback(() => {
     if (loadingRef.current || loadingMoreRef.current || !hasMoreRef.current) {
@@ -168,10 +185,9 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
     })();
   }, [applyPage]);
 
-  const reload = useCallback(async () => {
+  const reloadNow = useCallback(async () => {
     const targetPath = activePathRef.current;
     const { field, direction } = sortRef.current;
-    const pagesToLoad = Math.max(1, pageRef.current);
     const requestId = ++requestIdRef.current;
 
     loadingRef.current = true;
@@ -181,40 +197,22 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
     setError(null);
 
     try {
-      const loaded: FileEntry[] = [];
-      let lastPage: ListResponse | null = null;
-      let lastLoadedPage = 1;
+      const data = await listFiles(targetPath, {
+        page: 1,
+        pageSize: FILE_PAGE_SIZE,
+        sort: field,
+        order: direction,
+        q: queryRef.current || undefined,
+      });
 
-      for (let page = 1; page <= pagesToLoad; page += 1) {
-        const data = await listFiles(targetPath, {
-          page,
-          pageSize: FILE_PAGE_SIZE,
-          sort: field,
-          order: direction,
-          q: queryRef.current || undefined,
-        });
-
-        if (
-          requestId !== requestIdRef.current ||
-          activePathRef.current !== targetPath
-        ) {
-          return;
-        }
-
-        loaded.push(...data.entries);
-        lastPage = data;
-        lastLoadedPage = page;
-
-        if (!data.has_more) break;
+      if (
+        requestId !== requestIdRef.current ||
+        activePathRef.current !== targetPath
+      ) {
+        return;
       }
 
-      if (!lastPage) return;
-
-      pageRef.current = lastLoadedPage;
-      hasMoreRef.current = lastPage.has_more;
-      setHasMore(lastPage.has_more);
-      setTotal(lastPage.total);
-      setEntries(uniqueEntries(loaded));
+      applyPage(data, false);
     } catch (err) {
       if (
         requestId !== requestIdRef.current ||
@@ -230,21 +228,28 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
         setLoading(false);
       }
     }
-  }, []);
+  }, [applyPage]);
+
+  const reload = useCallback(() => {
+    return new Promise<void>((resolve) => {
+      reloadResolversRef.current.push(resolve);
+      if (reloadTimerRef.current !== null) return;
+
+      reloadTimerRef.current = window.setTimeout(() => {
+        reloadTimerRef.current = null;
+        const resolvers = reloadResolversRef.current;
+        reloadResolversRef.current = [];
+        void reloadNow().finally(() => {
+          for (const done of resolvers) done();
+        });
+      }, RELOAD_DEBOUNCE_MS);
+    });
+  }, [reloadNow]);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
     let reconnectTimer: number | null = null;
-    let reloadTimer: number | null = null;
     let disposed = false;
-
-    const scheduleReload = () => {
-      if (reloadTimer !== null) window.clearTimeout(reloadTimer);
-      reloadTimer = window.setTimeout(() => {
-        reloadTimer = null;
-        void reload();
-      }, 250);
-    };
 
     const connect = () => {
       if (disposed) return;
@@ -252,7 +257,7 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
       socket.onmessage = (event) => {
         try {
           const data = JSON.parse(String(event.data)) as { type?: string };
-          if (data.type === "change") scheduleReload();
+          if (data.type === "change") void reload();
         } catch {
           return;
         }
@@ -273,7 +278,6 @@ export function useFileListing(path: string, sort: FileSort, query = "") {
     return () => {
       disposed = true;
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
-      if (reloadTimer !== null) window.clearTimeout(reloadTimer);
       socket?.close();
     };
   }, [path, reload]);
