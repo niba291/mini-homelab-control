@@ -77,7 +77,6 @@ impl From<list::DirEntry> for FileEntry {
 pub(super) struct FileInfoResponse {
     pub(super) name: String,
     pub(super) path: String,
-    pub(super) real_path: String,
     pub(super) is_dir: bool,
     pub(super) size: u64,
     pub(super) modified: Option<u64>,

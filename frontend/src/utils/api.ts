@@ -10,7 +10,6 @@ export interface FileEntry {
 export interface FileInfo {
   name: string;
   path: string;
-  real_path: string;
   is_dir: boolean;
   size: number;
   modified: number | null;

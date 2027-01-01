@@ -109,7 +109,6 @@ async fn file_info(
             .visible_path(Path::new(&outcome.path))
             .to_string_lossy()
             .into_owned(),
-        real_path: outcome.path,
         is_dir: outcome.is_dir,
         size: outcome.size,
         modified: outcome.modified,
@@ -497,6 +496,26 @@ mod tests {
                 "nosniff"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn file_info_does_not_expose_real_path() {
+        let env = TestEnv::new();
+        std::fs::write(env.root.join("notes.txt"), "hi").unwrap();
+        let request = Request::builder()
+            .uri("/info?path=/notes.txt")
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app(&env.state).oneshot(request).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["path"], "/notes.txt");
+        assert!(json.get("real_path").is_none());
     }
 
     #[tokio::test]

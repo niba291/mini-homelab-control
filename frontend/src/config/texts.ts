@@ -69,7 +69,6 @@ export const TEXT = {
     extension: "Extensión",
     mimeType: "Tipo MIME",
     path: "Ruta",
-    realPath: "Ruta real",
     loading: "Cargando…",
     sortBy: "Ordenar por",
   },

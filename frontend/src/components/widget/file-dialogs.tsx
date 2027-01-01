@@ -215,7 +215,6 @@ export function InfoDialog({
           value: info.is_dir ? "—" : formatBytes(info.size),
         },
         { label: TEXT.label.path, value: info.path },
-        { label: TEXT.label.realPath, value: info.real_path },
         { label: TEXT.label.modified, value: formatDate(info.modified) },
         { label: TEXT.label.created, value: formatDate(info.created) },
         { label: TEXT.label.accessed, value: formatDate(info.accessed) },
