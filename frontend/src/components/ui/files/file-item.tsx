@@ -187,7 +187,7 @@ function FileItem({
               </span>
               <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted md:hidden">
                 <span className="shrink-0">
-                  {isDir ? "—" : formatBytes(entry.size)}
+                  {formatBytes(entry.size)}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="truncate">{formatDate(entry.modified)}</span>
@@ -196,7 +196,7 @@ function FileItem({
           </div>
 
           <span className="hidden truncate text-xs text-muted md:block">
-            {isDir ? "—" : formatBytes(entry.size)}
+            {formatBytes(entry.size)}
           </span>
 
           <span className="hidden truncate text-xs text-muted md:block">
@@ -211,7 +211,7 @@ function FileItem({
               {entry.name}
             </span>
             <span className="shrink-0 text-[11px] text-muted">
-              {isDir ? "" : formatBytes(entry.size)}
+              {formatBytes(entry.size)}
             </span>
           </div>
           <span className="truncate text-[11px] text-muted">
