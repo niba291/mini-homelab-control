@@ -15,6 +15,7 @@ pub(crate) type UploadLocks = Arc<StdMutex<HashMap<String, Arc<Mutex<()>>>>>;
 pub struct AppState {
     config: Arc<Config>,
     cron: Arc<Mutex<HashMap<String, CronTask>>>,
+    cron_persist: Arc<Mutex<()>>,
     thumbnail_semaphore: Arc<Semaphore>,
     thumbnail_locks: ThumbnailLocks,
     upload_locks: UploadLocks,
@@ -29,6 +30,7 @@ impl AppState {
         Self {
             config: Arc::new(config),
             cron: Arc::new(Mutex::new(cron_tasks)),
+            cron_persist: Arc::new(Mutex::new(())),
             thumbnail_semaphore,
             thumbnail_locks: Arc::new(StdMutex::new(HashMap::new())),
             upload_locks: Arc::new(StdMutex::new(HashMap::new())),
@@ -54,6 +56,10 @@ impl AppState {
 
     pub fn cron(&self) -> &Arc<Mutex<HashMap<String, CronTask>>> {
         &self.cron
+    }
+
+    pub fn cron_persist(&self) -> &Arc<Mutex<()>> {
+        &self.cron_persist
     }
 
     pub fn thumbnail_semaphore(&self) -> &Arc<Semaphore> {

@@ -99,16 +99,18 @@ async fn create_cron_task(
         command,
     };
 
-    let mut registry = state.cron().lock().await;
-    if registry.contains_key(&name) {
-        return Err(AppError::Conflict(format!("task already exists: {name}")));
-    }
-    registry.insert(name.clone(), task.clone());
-
-    if let Err(err) = save_tasks(&state, &registry).await {
-        registry.remove(&name);
-        return Err(err);
-    }
+    let _persist = state.cron_persist().lock().await;
+    let next = {
+        let registry = state.cron().lock().await;
+        if registry.contains_key(&name) {
+            return Err(AppError::Conflict(format!("task already exists: {name}")));
+        }
+        let mut next = registry.clone();
+        next.insert(name.clone(), task.clone());
+        next
+    };
+    save_tasks(&state, &next).await?;
+    state.cron().lock().await.insert(name, task.clone());
 
     Ok((StatusCode::CREATED, Json(task)))
 }
@@ -118,15 +120,18 @@ async fn delete_cron_task(
     AxumPath(name): AxumPath<String>,
 ) -> Result<Json<CronDeleteResponse>, AppError> {
     let name = name.trim().to_string();
-    let mut registry = state.cron().lock().await;
-    let Some(removed) = registry.remove(&name) else {
-        return Err(AppError::NotFound(format!("task not found: {name}")));
+    let _persist = state.cron_persist().lock().await;
+    let next = {
+        let registry = state.cron().lock().await;
+        if !registry.contains_key(&name) {
+            return Err(AppError::NotFound(format!("task not found: {name}")));
+        }
+        let mut next = registry.clone();
+        next.remove(&name);
+        next
     };
-
-    if let Err(err) = save_tasks(&state, &registry).await {
-        registry.insert(name, removed);
-        return Err(err);
-    }
+    save_tasks(&state, &next).await?;
+    state.cron().lock().await.remove(&name);
 
     Ok(Json(CronDeleteResponse { name }))
 }
@@ -606,12 +611,10 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn rejects_duplicate_task_name() {
-        let dir = TempDir::new("duplicate");
+    fn test_state(dir: &TempDir) -> AppState {
         let cache = dir.path().join("cache");
         std::fs::create_dir_all(&cache).unwrap();
-        let state = AppState::new(Config {
+        AppState::new(Config {
             addr: "127.0.0.1:0".parse().unwrap(),
             root: dir.path().to_path_buf(),
             root_prefix: PathBuf::from("/"),
@@ -625,7 +628,13 @@ mod tests {
             thumb_tmp_ttl: Duration::from_secs(300),
             thumb_prune_interval: Duration::from_secs(600),
             terminal_max_sessions: 4,
-        });
+        })
+    }
+
+    #[tokio::test]
+    async fn rejects_duplicate_task_name() {
+        let dir = TempDir::new("duplicate");
+        let state = test_state(&dir);
 
         let first = create_cron_task(
             State(state.clone()),
@@ -652,6 +661,42 @@ mod tests {
         let tasks = state.cron().lock().await;
         assert_eq!(tasks.len(), 1);
         assert_eq!(tasks.get("backup").unwrap().command, "echo first");
+    }
+
+    #[tokio::test]
+    async fn concurrent_creates_are_all_persisted() {
+        let dir = TempDir::new("concurrent");
+        let state = test_state(&dir);
+        let mut handles = Vec::new();
+
+        for index in 0..8 {
+            let state = state.clone();
+            handles.push(tokio::spawn(async move {
+                create_cron_task(
+                    State(state),
+                    Json(CronCreateRequest {
+                        name: format!("task-{index}"),
+                        schedule: "* * * * *".to_string(),
+                        command: "echo hi".to_string(),
+                    }),
+                )
+                .await
+            }));
+        }
+
+        for handle in handles {
+            assert!(matches!(
+                handle.await.unwrap(),
+                Ok((StatusCode::CREATED, _))
+            ));
+        }
+
+        let tasks = state.cron().lock().await;
+        assert_eq!(tasks.len(), 8);
+        drop(tasks);
+        let content = std::fs::read_to_string(tasks_path(&state)).expect("read tasks file");
+        let persisted: Vec<CronTask> = serde_json::from_str(&content).expect("parse tasks file");
+        assert_eq!(persisted.len(), 8);
     }
 
     #[test]
